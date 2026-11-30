@@ -1,6 +1,7 @@
 import {handleBusiness,transactBusiness,replayBusiness,readBusiness,comprobarTicket} from './business.mjs';
 import { handlePhotos } from './photos.mjs';
 import {handleDriveBackup,runDriveBackup} from './drive-backup.mjs';
+import {handleUsage,handleHeartbeat} from './usage.mjs';
 import { normalizeItems, paymentResult } from './payments.mjs';
 import { authenticated, sessionCookie, validWebhook, hmac, equal } from './security.mjs';
 const json=(data,status=200,headers={})=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...headers}});
@@ -48,6 +49,8 @@ async function route(request,env){
   if(!env.DB) throw fail('Falta vincular la base de cobros D1.',503);
   if(path.startsWith('/api/respaldo-drive'))return handleDriveBackup(request,env);
   if(path==='/api/business') return handleBusiness(request,env);
+  if(path==='/api/uso') return handleUsage(request,env);
+  if(path==='/api/uso/latido') return handleHeartbeat(request,env);
   if(path==='/api/prices') return json({error:'Actualizá la página: los precios ahora se guardan en el negocio online.'},410);
   if(path==='/api/photos'||path.startsWith('/api/photos/')) return handlePhotos(request,env);
   if(path==='/api/mp/webhook' && request.method==='POST'){

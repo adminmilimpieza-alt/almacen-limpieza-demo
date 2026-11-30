@@ -388,3 +388,10 @@ td.td-foto img{width:40px;height:40px;object-fit:cover;border-radius:8px;display
   #promociones-editor .promo-item>span{grid-column:1/-1}
   #promociones-editor .promo-item-precio{text-align:left}
 }
+
+/* Panel de uso de la aplicación. */
+.uso-tarjetas{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:12px}
+.uso-tarjeta{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px;display:flex;flex-direction:column;gap:4px}
+.uso-tarjeta span{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.uso-tarjeta strong{font-family:var(--font-serif);font-size:28px;color:var(--ink);line-height:1.1}
+.uso-tarjeta small{color:var(--muted);font-size:12px}

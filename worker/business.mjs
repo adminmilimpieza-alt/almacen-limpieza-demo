@@ -18,8 +18,10 @@ async function initializeDatabase(env){
  await env.DB.batch([
   env.DB.prepare('CREATE TABLE IF NOT EXISTS business_meta (id INTEGER PRIMARY KEY CHECK(id=1),revision TEXT NOT NULL,data TEXT NOT NULL)'),
   env.DB.prepare('CREATE TABLE IF NOT EXISTS business_records (collection TEXT NOT NULL,id TEXT NOT NULL,data TEXT NOT NULL,position INTEGER NOT NULL,PRIMARY KEY(collection,id))'),
-  env.DB.prepare('CREATE TABLE IF NOT EXISTS business_operations (id TEXT PRIMARY KEY,fingerprint TEXT NOT NULL,result TEXT NOT NULL,revision TEXT NOT NULL)')
+  env.DB.prepare('CREATE TABLE IF NOT EXISTS business_operations (id TEXT PRIMARY KEY,fingerprint TEXT NOT NULL,result TEXT NOT NULL,revision TEXT NOT NULL,created_at TEXT)')
  ]);
+ // Instalaciones anteriores no tienen la fecha de cada operación: se agrega sin tocar las filas.
+ try{await env.DB.prepare('ALTER TABLE business_operations ADD COLUMN created_at TEXT').run();}catch(e){if(!/duplicate column/i.test(e.message||''))throw e;}
  if(await env.DB.prepare('SELECT revision FROM business_meta WHERE id=1').first())return;
  const store=factory();
  try{const prices=await env.DB.prepare('SELECT revision,data FROM shared_prices WHERE id=1').first();if(prices)store.aplicarPreciosOnline({revision:prices.revision,entries:JSON.parse(prices.data)});}catch(e){if(!/no such table.*shared_prices/i.test(e.message))throw e;}
@@ -140,7 +142,7 @@ export async function transactBusiness(env,{id,revision,op,args,verifiedMP}){
  if(rows.length)statements.push(env.DB.prepare("INSERT INTO business_records(collection,id,data,position) SELECT ?,json_extract(value,'$.id'),json_extract(value,'$.data'),json_extract(value,'$.position') FROM json_each(?) WHERE (SELECT revision FROM business_meta WHERE id=1)=? ON CONFLICT(collection,id) DO UPDATE SET data=excluded.data").bind(col,JSON.stringify(rows),next));
  if(removed.length)statements.push(env.DB.prepare("DELETE FROM business_records WHERE collection=? AND id IN (SELECT value FROM json_each(?)) AND (SELECT revision FROM business_meta WHERE id=1)=?").bind(col,JSON.stringify(removed),next));
  }
- statements.push(env.DB.prepare('INSERT INTO business_operations(id,fingerprint,result,revision) SELECT ?,?,?,? WHERE (SELECT revision FROM business_meta WHERE id=1)=?').bind(id,fingerprint,JSON.stringify(result??null),next,next));
+ statements.push(env.DB.prepare('INSERT INTO business_operations(id,fingerprint,result,revision,created_at) SELECT ?,?,?,?,? WHERE (SELECT revision FROM business_meta WHERE id=1)=?').bind(id,fingerprint,JSON.stringify(result??null),next,new Date().toISOString(),next));
  if(op==='registrarPagoMP')statements.push(env.DB.prepare('UPDATE orders SET registered_at=COALESCE(registered_at,?) WHERE id=? AND (SELECT revision FROM business_meta WHERE id=1)=?').bind(new Date().toISOString(),args[0].id,next));
  const batch=await env.DB.batch(statements);
  if(!batch[0].meta.changes){const receipt=await env.DB.prepare('SELECT fingerprint,result FROM business_operations WHERE id=?').bind(id).first();if(receipt&&receipt.fingerprint===fingerprint)return {...await snapshot(env),result:JSON.parse(receipt.result)};throw fail('El negocio cambió en otro equipo. Actualizá antes de continuar.',409);}

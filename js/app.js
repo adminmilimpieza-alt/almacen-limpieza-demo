@@ -15,6 +15,7 @@ const Panel = (() => {
     body.appendChild(sec);
     if(id==='mod-listas'&&typeof ListasPrecios!=='undefined')ListasPrecios.render();
     if(id==='mod-promociones'&&typeof Promociones!=='undefined')Promociones.render();
+    if(id==='mod-uso'&&typeof Uso!=='undefined')Uso.render();
     marcarActivo(id);
     $('panel-overlay').hidden = false;
     cerrarDrawer();
@@ -42,7 +43,7 @@ const Panel = (() => {
 })();
 (async()=>{
   if(typeof OnlineBusiness!=='undefined')await OnlineBusiness.init();
-  Caja.init(); Stock.init(); Entidades.init(); Cumple.init(); Precios.init(); Pedidos.init(); Reportes.init(); Respaldo.init(); if(typeof RespaldoDrive!=='undefined')RespaldoDrive.init(); Turnos.init(); Panel.init();
+  Caja.init(); Stock.init(); Entidades.init(); Cumple.init(); Precios.init(); Pedidos.init(); Reportes.init(); Respaldo.init(); if(typeof Uso!=='undefined')Uso.init(); if(typeof RespaldoDrive!=='undefined')RespaldoDrive.init(); Turnos.init(); Panel.init();
   Pagos.init();
   if(typeof OnlineBusiness!=='undefined')OnlineBusiness.uiReady();
 })();

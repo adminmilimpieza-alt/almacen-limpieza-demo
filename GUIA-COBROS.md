@@ -61,6 +61,13 @@ No continuar cobrando mientras el sistema no confirme conexión. Si se informa q
 ## Remitos
 **Imprimir remito** usa el ticket actual o la última venta vigente no histórica guardada si el ticket está vacío. Usa el logo/plantilla REMITO entregados: fecha, cliente, dirección, cantidades, descripción, unitario y total, en media hoja A4 (A5 horizontal, 210 × 148 mm). Elegir papel A5, escala 100 % y desactivar encabezados/pies del navegador. Los pedidos largos continúan en otras medias hojas, con total final. Imprimir no vuelve a cobrar ni registra una venta. En una caja compartida, «última venta» es la más reciente de todo el negocio.
 
+## Uso de la aplicación
+En **Módulos → Uso** se puede ver si la app se está usando: equipos con la app abierta en los últimos 15 minutos, equipos distintos por día, operaciones guardadas y ventas del día. La app envía un latido cada 2 minutos mientras está abierta; el registro no identifica personas porque todos usan la misma clave de operador, solo reconoce el navegador de cada equipo.
+
+El panel muestra los últimos 30 días con equipos, operaciones y total vendido. Para reconocer cada equipo, escribir un nombre en **Nombre de este equipo** (por ejemplo «Caja mostrador» o «Celular Matías»); se guarda solo en ese navegador y aparece en la lista de equipos vistos.
+
+Las operaciones guardadas cuentan desde que se activó el registro (las anteriores no tienen fecha). Si un día no hay equipos ni operaciones, la app no se abrió ese día. La misma información se puede consultar en Cloudflare (Workers Logs y consola D1), pero con retención corta.
+
 ## Respaldos y piloto
 Los datos se guardan en Cloudflare. **Módulos → Respaldo → Descargar respaldo** permite guardar una copia adicional del negocio. La restauración local y el reinicio están desactivados para no reemplazar datos compartidos. El piloto online inicia desde el catálogo publicado, conserva fotos/precios que ya estaban en el servidor y no mezcla automáticamente bases antiguas de navegadores. Las copias locales anteriores de Workers se conservan separadas y GitHub Pages ofrece descargar su respaldo antes de ir a Workers.
 

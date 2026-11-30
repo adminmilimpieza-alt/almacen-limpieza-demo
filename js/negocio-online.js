@@ -1,6 +1,7 @@
 // One authenticated business. The browser cache is a read model, never a write authority.
 const OnlineBusiness=(()=>{
- const KEY='milimpieza-business-cache-v1',PENDING='milimpieza-operacion-pendiente';
+ const KEY='milimpieza-business-cache-v1',PENDING='milimpieza-operacion-pendiente',DEVICE='milimpieza-device',ALIAS='milimpieza-equipo';
+ let lastBeat=0;
  let state=null,revision=null,busy=false,reading=null,started=false,connected=false,initializedUI=false,needsRender=false;
  let resolveReady;const ready=new Promise(resolve=>resolveReady=resolve);
  const $=id=>document.getElementById(id);
@@ -22,6 +23,16 @@ const OnlineBusiness=(()=>{
   let data;try{data=await r.json();}catch{throw new Error('El servidor no respondió. Conservá la ventana y reintentá.');}
   if(!r.ok){if(r.status===401)gate('Ingresá la clave de operador para ver los datos del negocio.');throw Object.assign(new Error(data.error||'No se pudo guardar online.'),{status:r.status});}return data;
  }
+ function deviceId(){let id=localStorage.getItem(DEVICE);if(!id){id=crypto.randomUUID();localStorage.setItem(DEVICE,id);}return id;}
+ function nombreEquipo(){return localStorage.getItem(ALIAS)||'';}
+ // Latido: dice qué equipos tienen la app abierta. No identifica personas.
+ async function latir(force=false){
+  if(!connected)return false;
+  const ahora=Date.now();if(!force&&ahora-lastBeat<120000)return false;
+  lastBeat=ahora;
+  try{await request('/api/uso/latido',{method:'POST',headers:{'X-Device-ID':deviceId()},body:JSON.stringify({alias:nombreEquipo()})});return true;}
+  catch{return false;}
+ }
  function pending(){try{return JSON.parse(sessionStorage.getItem(PENDING)||'null');}catch{return null;}}
  async function send(payload){
   let error;
@@ -39,7 +50,7 @@ const OnlineBusiness=(()=>{
  }
  async function refresh(force=false){
   if(busy||reading)return reading;if(!force&&editing())return;
-  reading=(async()=>{const packet=await request('/api/business'+(revision?'?since='+encodeURIComponent(revision):''));if(!force&&editing())return packet;const changed=!packet.unchanged;cache(packet);connected=true;$('negocio-acceso').hidden=true;resolveReady();if(changed||needsRender)renderAll();if(changed&&globalThis.Fotos)Fotos.refresh().catch(()=>{});if(!pending())status('Todo guardado online · los equipos comparten el mismo negocio.');return packet;})().catch(e=>{connected=false;status('Sin conexión confirmada: no se guardarán operaciones. '+e.message);throw e;}).finally(()=>reading=null);return reading;
+  reading=(async()=>{const packet=await request('/api/business'+(revision?'?since='+encodeURIComponent(revision):''));if(!force&&editing())return packet;const changed=!packet.unchanged;cache(packet);connected=true;latir();$('negocio-acceso').hidden=true;resolveReady();if(changed||needsRender)renderAll();if(changed&&globalThis.Fotos)Fotos.refresh().catch(()=>{});if(!pending())status('Todo guardado online · los equipos comparten el mismo negocio.');return packet;})().catch(e=>{connected=false;status('Sin conexión confirmada: no se guardarán operaciones. '+e.message);throw e;}).finally(()=>reading=null);return reading;
  }
  async function mutate(op,args){
   if(busy)throw new Error('Esperá a que termine de guardarse la operación anterior.');
@@ -79,11 +90,12 @@ const OnlineBusiness=(()=>{
   window.addEventListener('online',()=>refresh(true).catch(()=>{}));window.addEventListener('focus',()=>refresh().catch(()=>{}));
   document.addEventListener('focusout',()=>setTimeout(()=>{if(needsRender)renderAll();},0));
   document.addEventListener('close',()=>setTimeout(()=>{if(needsRender)renderAll();},0),true);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh().catch(()=>{});});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){refresh().catch(()=>{});latir();}});
   setInterval(()=>{if(!document.hidden)refresh().catch(()=>{});},5000);
+  setInterval(()=>{if(!document.hidden)latir();},120000);
   try{await refresh(true);if(pending())await recover();}catch(error){gate(error.status===401?'Ingresá la clave de operador para entrar al negocio online.':'No se pudo conectar. Verificá Internet y volvé a ingresar.');}
   return ready;
  }
- return {activo:true,ready,init,refresh,mutate,hasPending:()=>!!pending(),read(method,args){const raw=JSON.stringify(state);const memory={getItem:()=>raw,setItem(){throw new Error('La consulta intentó modificar datos.');}};const store=MiLimpiezaStoreFactory(memory);return store[method](...args);},get:()=>structuredClone(state||{promociones:[],productos:[],clientes:[],proveedores:[],ventas:[],movimientos:[],pedidos:[],turnos:[],cfg:{},catalogo:{}}),applyPhotos,uiReady(){initializedUI=true;renderAll();},revision:()=>revision};
+ return {activo:true,ready,init,refresh,mutate,latir,uso:()=>request('/api/uso'),nombreEquipo,guardarNombreEquipo(nombre){localStorage.setItem(ALIAS,String(nombre||'').slice(0,40));return latir(true);},hasPending:()=>!!pending(),read(method,args){const raw=JSON.stringify(state);const memory={getItem:()=>raw,setItem(){throw new Error('La consulta intentó modificar datos.');}};const store=MiLimpiezaStoreFactory(memory);return store[method](...args);},get:()=>structuredClone(state||{promociones:[],productos:[],clientes:[],proveedores:[],ventas:[],movimientos:[],pedidos:[],turnos:[],cfg:{},catalogo:{}}),applyPhotos,uiReady(){initializedUI=true;renderAll();},revision:()=>revision};
 })();
 globalThis.OnlineBusiness=OnlineBusiness;
