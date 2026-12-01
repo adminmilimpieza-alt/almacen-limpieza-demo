@@ -336,7 +336,7 @@ td.td-foto img{width:40px;height:40px;object-fit:cover;border-radius:8px;display
 .pos{max-width:none;width:100%;padding:12px 2vw}
 .pos-left{padding:0;border:0;background:transparent}
 #caja-controles{min-width:0}
-.caja-columns{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:18px;height:calc(100dvh - 210px);min-height:460px}
+.caja-columns{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:18px;height:calc(100dvh - 219px);min-height:460px}
 .catalogo-column{overflow:auto;min-width:0;padding:0 8px 14px 0}
 .catalogo{margin-top:12px}.catalogo-grid{max-height:none;overflow:visible;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
 .catalogo-tabs{display:flex;gap:6px}.catalogo-tabs [aria-selected=true]{background:var(--ink);color:var(--surface)}
@@ -397,6 +397,8 @@ td.td-foto img{width:40px;height:40px;object-fit:cover;border-radius:8px;display
 .uso-tarjeta small{color:var(--muted);font-size:12px}
 
 /* --- Caja: ticket compacto para monitores chicos (17" / 1366x768) --- */
+/* El fieldset no aporta padding/borde: el alto lo manda .caja-columns. */
+#caja-controles{padding:0;border:0;margin:0}
 /* La tarjeta no scrollea: sólo la lista, que se queda con el alto sobrante. */
 .ticket-card{overflow:hidden}
 .ticket-scroll{min-height:0;flex:1 1 auto;overflow:auto}
@@ -414,7 +416,7 @@ td.td-foto img{width:40px;height:40px;object-fit:cover;border-radius:8px;display
 /* Cobro en grilla de dos columnas: total arriba, cliente y pago al lado. */
 .ticket-checkout{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;padding-top:8px;border-top:1px solid var(--line);align-items:end}
 .ticket-checkout p.hint{grid-column:1/-1;margin:0}
-.ticket-checkout .total{grid-column:1/-1;margin:0;font-size:18px;line-height:1.15}
+.ticket-checkout .total{grid-column:1/-1;margin:0;font-size:18px;line-height:1.15;justify-content:flex-end;gap:8px}
 .ticket-checkout .lbl{width:auto;padding:0;margin:0;display:flex;flex-direction:column;gap:2px;font-size:12px}
 .ticket-checkout .lbl select{max-width:100%;padding:4px 6px;min-height:28px;font-size:13px}
 .ticket-checkout .bonificacion-opcion{grid-column:1/-1;margin:0;font-size:12px}
@@ -427,15 +429,21 @@ td.td-foto img{width:40px;height:40px;object-fit:cover;border-radius:8px;display
 
 /* Pantallas bajas: recortar el aire de arriba para darle lugar a la lista. */
 @media (max-height:820px){
-  header{padding:6px 2vw}
-  .brand h1{font-size:19px}
-  .brand-logo{width:40px;height:34px}
-  .main-nav{padding:5px 2vw}
-  .main-nav button{padding:6px 10px;font-size:13px}
-  .pos{padding:8px 2vw}
-  .caja-columns{height:calc(100dvh - 175px);min-height:0;gap:12px}
+  header{padding:4px 2vw}
+  .brand{gap:8px;margin-bottom:4px}
+  .brand-logo{width:34px;height:28px}
+  .brand h1{font-size:17px}
+  .brand small,.brand .badge{display:none}
+  .main-nav{padding:3px 2vw}
+  .main-nav button{padding:4px 9px;font-size:12.5px}
+  .pos{padding:6px 2vw}
+  #caja-controles{min-width:0;padding:0;border:0;margin:0}
+  #turno-caja summary{font-size:12px;padding:1px 0;margin:0}
+  .caja-columns{height:calc(100dvh - 156px);min-height:0;gap:12px}
   .scan-hero-head{padding:6px 8px}
   .catalogo-grid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}
+  .ticket-checkout .cobro-bar button{min-height:32px;font-size:14px}
+  .ticket-checkout .row button{min-height:28px}
 }
 
 /* En pantallas angostas el código no aporta y le roba ancho a la descripción. */
