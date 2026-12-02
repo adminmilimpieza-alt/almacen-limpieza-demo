@@ -2,7 +2,7 @@ import '../js/store.js';
 import catalogo from '../data/catalogo.json' with {type:'json'};
 import {authenticated} from './security.mjs';
 const cols=['productos','clientes','proveedores','ventas','movimientos','pedidos','turnos','listasPrecios','promociones'];
-const allowed=new Set(['guardarProductoEdicion','eliminar','toggleActivo','actualizarPrecios','aplicarMargen','editarPrecio','asignarProveedor','abrirTurno','cerrarTurno','cobrar','anularVenta','cobrarDeuda','addMovimiento','conciliar','upsertEntidad','delEntidad','upsertPedido','recibirPedido','delPedido','editarPrecioLista','guardarListaPrecios','eliminarListaPrecios','restablecerPrecioLista','aplicarComparacionCostos','registrarCompraHistorica','aplicarMargenLista','importarCatalogo','configurarEnvases','guardarPromocion','eliminarPromocion','configurarRespaldoDrive']);
+const allowed=new Set(['guardarProductoEdicion','eliminar','toggleActivo','actualizarPrecios','aplicarMargen','renombrarRubro','editarPrecio','asignarProveedor','abrirTurno','cerrarTurno','cobrar','anularVenta','cobrarDeuda','addMovimiento','conciliar','upsertEntidad','delEntidad','upsertPedido','recibirPedido','delPedido','editarPrecioLista','guardarListaPrecios','eliminarListaPrecios','restablecerPrecioLista','aplicarComparacionCostos','registrarCompraHistorica','aplicarMargenLista','importarCatalogo','configurarEnvases','guardarPromocion','eliminarPromocion','configurarRespaldoDrive']);
 const fail=(message,status=400)=>Object.assign(new Error(message),{status});
 const json=data=>Response.json(data,{headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const validId=id=>typeof id==='string'&&/^[\w-]{1,100}$/.test(id)&&!['__proto__','prototype','constructor'].includes(id);
@@ -73,6 +73,7 @@ function validateOperation(op,args,state){
  if(op==='registrarCompraHistorica'){const h=args[0];if(!h||!stateClient(state,h.clienteId)||typeof h.fecha!=='string')throw fail('Compra histórica inválida.');items(h.items,state,false);}
  if(op==='asignarProveedor'&&(!Array.isArray(args[0])||args[0].some(id=>!state.productos.some(p=>p.id===id))||!state.proveedores.some(p=>p.id===args[1])))throw fail('Proveedor o productos inválidos.');
  if(op==='aplicarMargen'&&!['propio',''].includes(args[0])&&!number(args[0]))throw fail('Margen inválido.');
+ if(op==='renombrarRubro'&&(typeof args[0]!=='string'||!args[0].trim()||args[0].length>80||(args[1]!=null&&(typeof args[1]!=='string'||args[1].length>80))||args[0].trim()===(String(args[1]??'').trim()||'General')))throw fail('Rubro inválido.');
  if(op==='importarCatalogo'){
   const filas=args[0]?.filas;
   if(!Array.isArray(filas)||!filas.length||filas.length>2000)throw fail('La lista debe tener entre 1 y 2000 productos.');

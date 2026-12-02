@@ -48,6 +48,44 @@ const Stock = (() => {
       lista.appendChild(option);
     }
   }
+  // Administrar rubros: el rubro es el texto `categoria` de cada producto, así que
+  // renombrar/fusionar/eliminar se resuelve moviendo los productos afectados.
+  function escRubro(v){
+    return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function conteoRubros(productos){
+    const c={};
+    productos.forEach(p=>{ const r=p.categoria||'General'; c[r]=(c[r]||0)+1; });
+    return c;
+  }
+  function renderAdministrarRubros(){
+    const sel=$('rubro-origen'); if(!sel) return;
+    const conteo=conteoRubros(Store.get().productos);
+    const rubros=Object.keys(conteo).sort((a,b)=>a.localeCompare(b,'es'));
+    const actual=sel.value;
+    sel.innerHTML='<option value="">Elegí un rubro…</option>'+rubros.map(r=>
+      `<option value="${escRubro(r)}">${escRubro(r)} · ${conteo[r]} producto${conteo[r]===1?'':'s'}</option>`).join('');
+    if(rubros.includes(actual)) sel.value=actual;
+  }
+  async function cambiarRubro(eliminar){
+    const desde=$('rubro-origen').value;
+    if(!desde){ alert('Elegí el rubro a cambiar.'); return; }
+    const destino=eliminar?'General':String($('rubro-destino').value||'').trim();
+    if(!destino){ alert('Escribí el nombre nuevo o elegí otro rubro.'); return; }
+    if(destino===desde){ alert('El rubro destino es el mismo. Escribí otro nombre.'); return; }
+    const conteo=conteoRubros(Store.get().productos), n=conteo[desde]||0;
+    if(!n){ alert('Ese rubro no tiene productos.'); return; }
+    const pregunta=eliminar
+      ? `¿Eliminar "${desde}"? Sus ${n} producto${n===1?'':'s'} pasan a General.`
+      : `¿Pasar los ${n} producto${n===1?'':'s'} de "${desde}" a "${destino}"?`;
+    if(!confirm(pregunta)) return;
+    try{
+      const movidos=await Store.renombrarRubro(desde,destino);
+      $('rubro-destino').value='';
+      $('rubros-estado').textContent=`Listo: ${movidos} producto${movidos===1?'':'s'} de "${desde}" ahora en "${destino}".`;
+      render(); if(typeof Caja!=='undefined') Caja.refresh();
+    }catch(err){ alert(err.message); }
+  }
   function filtros(){
     const db = Store.get();
     const q = ($('stk-q').value||'').toLowerCase(), r = $('stk-rubro').value;
@@ -74,6 +112,7 @@ const Stock = (() => {
     const tb = $('tabla-stock'); tb.innerHTML='';
     const list = filtros();
     cargarRubrosEditor(db.productos);
+    renderAdministrarRubros();
     const drift = new Set(Store.driftStock().map(d=>d.p.id));
     const pend = new Set(Store.driftPrecio().map(d=>d.p.id));
     $('stk-count').textContent = `${list.length} de ${db.productos.length} productos`+
@@ -283,6 +322,9 @@ const Stock = (() => {
     $('f-adicional-agregar').onclick=()=>{const id=$('f-adicional').value;if(!id)return;const p=Store.get().productos.find(x=>x.id===id),actual=Store.get().productos.find(x=>x.id===editId),pres=String($('f-pres').value||$('f-nombre').value).toUpperCase(),tipo=/(?:^|\s)1\s*(?:L|LT|LTS)\b/.test(pres)?'botellaId':/(?:^|\s)5\s*(?:L|LT|LTS)\b/.test(pres)?'bidonId':null,auto=actual?.envaseId||(['Líquidos 1L','Líquidos 5L','Pileta'].includes($('f-cat').value)&&tipo?Store.get().catalogo?.envases?.[tipo]:null);if(id===auto){alert('Este envase ya está vinculado automáticamente al producto.');return;}if(!p)return;adicionalesActuales.push({id,cant:1});renderAdicionales();cambiarEnvase();};
     $('reset').onclick=async ()=>{ if(typeof OnlineBusiness!=='undefined' && OnlineBusiness.activo){ alert('El negocio online no se puede reemplazar. Guardá el respaldo antiguo por separado.'); return; } if(confirm('Volver al catálogo importado? Se pierden los cambios de precios, stock y ventas.')){ try{ await Store.reset(); render(); Caja.refresh(); Reportes.render(); Entidades.render(); }catch(err){ alert(err.message); } } };
     $('stk-q').addEventListener('input', render);
+    if($('rubro-aplicar')) $('rubro-aplicar').onclick=()=>cambiarRubro(false);
+    if($('rubro-eliminar')) $('rubro-eliminar').onclick=()=>cambiarRubro(true);
+    if($('rubro-origen')) $('rubro-origen').addEventListener('change',()=>{ $('rubros-estado').textContent=''; });
     $('stk-rubro').addEventListener('change', render);
     $('stk-prov-filtro').addEventListener('change', render);
     $('stk-ver-ocultos').addEventListener('change', render);

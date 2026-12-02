@@ -577,6 +577,22 @@ function crearStore(localStorage, catalogoInput){
       });
       save(db); return n;
     },
+    // Renombrar, fusionar o quitar un rubro.
+    // El rubro no es una entidad aparte: es el texto `categoria` de cada producto,
+    // así que existe mientras algún producto lo tenga. `hacia` vacío = 'General'.
+    renombrarRubro(desde, hacia){
+      const origen=String(desde??'').trim();
+      const destino=String(hacia??'').trim()||'General';
+      if(!origen) throw new Error('Elegí el rubro a cambiar');
+      if(origen===destino) return 0;
+      const db=load(); let n=0;
+      db.productos.forEach(p=>{
+        if((p.categoria||'General')!==origen) return;
+        p.categoria=destino; n++;
+      });
+      if(n) save(db);
+      return n;
+    },
     // Ocultar / mostrar un producto (no se borra, deja de ofrecerse en caja).
     toggleActivo(id, valor){
       const db=load(); const p=db.productos.find(x=>x.id===id);
@@ -736,7 +752,7 @@ function crearStore(localStorage, catalogoInput){
 // Browser and Worker use the same business rules. Only the storage adapter differs.
 globalThis.MiLimpiezaStoreFactory=crearStore;
 const LocalStore=crearStore(globalThis.localStorage,typeof CATALOGO!=='undefined'?CATALOGO:undefined);
-const onlineMutations=new Set(['guardarProductoEdicion','eliminar','toggleActivo','actualizarPrecios','aplicarMargen','editarPrecio','asignarProveedor','abrirTurno','cerrarTurno','cobrar','anularVenta','cobrarDeuda','addMovimiento','conciliar','upsertEntidad','delEntidad','upsertPedido','recibirPedido','delPedido','editarPrecioLista','guardarListaPrecios','eliminarListaPrecios','restablecerPrecioLista','aplicarComparacionCostos','registrarCompraHistorica','aplicarMargenLista','importarCatalogo','configurarEnvases','guardarPromocion','eliminarPromocion','configurarRespaldoDrive']);
+const onlineMutations=new Set(['guardarProductoEdicion','eliminar','toggleActivo','actualizarPrecios','aplicarMargen','renombrarRubro','editarPrecio','asignarProveedor','abrirTurno','cerrarTurno','cobrar','anularVenta','cobrarDeuda','addMovimiento','conciliar','upsertEntidad','delEntidad','upsertPedido','recibirPedido','delPedido','editarPrecioLista','guardarListaPrecios','eliminarListaPrecios','restablecerPrecioLista','aplicarComparacionCostos','registrarCompraHistorica','aplicarMargenLista','importarCatalogo','configurarEnvases','guardarPromocion','eliminarPromocion','configurarRespaldoDrive']);
 const Store=new Proxy(LocalStore,{get(target,key){
   const online=globalThis.OnlineBusiness;
   if(online?.activo){

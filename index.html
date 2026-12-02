@@ -153,6 +153,19 @@
       <button id="nuevo" class="primary">+ Nuevo producto</button>
       <button id="reset" disabled title="El negocio online no se reinicia desde este panel">Restablecer catálogo</button>
     </div>
+    <details id="rubros-panel">
+      <summary>Administrar rubros</summary>
+      <p class="hint">El rubro es el texto de cada producto: existe mientras algún producto lo tenga. Renombrar, fusionar o eliminar cambia esos productos; nunca se borra ninguno. Si el rubro queda vacío, desaparece de la lista y de los filtros.</p>
+      <div class="row">
+        <label for="rubro-origen">Rubro <select id="rubro-origen"><option value="">Elegí un rubro…</option></select></label>
+        <label for="rubro-destino">Nuevo nombre o rubro destino <input id="rubro-destino" list="rubros-producto" placeholder="Ej.: Líquidos 5 L" maxlength="80"></label>
+      </div>
+      <div class="row">
+        <button id="rubro-aplicar" type="button" class="primary">Renombrar o fusionar</button>
+        <button id="rubro-eliminar" type="button">Eliminar rubro (pasar a General)</button>
+      </div>
+      <p id="rubros-estado" class="hint" role="status"></p>
+    </details>
     <div class="row">
       <input id="stk-q" placeholder="Buscar por código o nombre…">
       <select id="stk-rubro"><option value="">Todos los rubros</option></select>
@@ -424,12 +437,12 @@
 </dialog>
 
 <script src="js/catalogo.js?v=44"></script>
-<script src="js/store.js?v=45"></script>
+<script src="js/store.js?v=46"></script>
 <script src="js/negocio-online.js?v=45"></script>
 <script src="js/pagos.js?v=44"></script>
 <script src="js/scan.js?v=44"></script>
 <script src="js/caja.js?v=45"></script>
-<script src="js/stock.js?v=52"></script>
+<script src="js/stock.js?v=53"></script>
 <script src="js/promociones.js?v=44"></script>
 <script src="js/respaldo-drive.js?v=44"></script>
 <script src="js/entidades.js?v=44"></script>
