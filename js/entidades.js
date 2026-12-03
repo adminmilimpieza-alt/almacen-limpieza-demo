@@ -49,6 +49,10 @@ const Entidades = (() => {
     $('e-ref').value = e ? (e.ref||'') : '';
     $('e-extra').value = e ? (e.extra||'') : '';
     $('e-extra').placeholder = colName==='clientes' ? 'Dirección' : 'Notas';
+    $('e-doc').value = e ? (e.documento||'') : '';
+    $('e-cond-iva').value = (e && e.condicionIva) || 'Consumidor Final';
+    if($('e-doc')) $('e-doc').hidden = colName!=='clientes';
+    if($('e-cond-wrap')) $('e-cond-wrap').hidden = colName!=='clientes';
     $('e-nac').value = (e && e.nac) || '';
     mostrarNac(colName==='clientes');
     const lista=$('e-lista-precio');
@@ -121,7 +125,9 @@ const Entidades = (() => {
         tel:$('e-tel').value.trim(),
         ref:$('e-ref').value.trim(),
         extra:$('e-extra').value.trim(),
-        nac: col==='clientes' ? ($('e-nac').value||'') : ((cur&&cur.nac)||'')
+        nac: col==='clientes' ? ($('e-nac').value||'') : ((cur&&cur.nac)||''),
+        documento: col==='clientes' ? String($('e-doc')?.value||'').trim().slice(0,40) : ((cur&&cur.documento)||''),
+        condicionIva: col==='clientes' ? ($('e-cond-iva')?.value||'Consumidor Final') : ((cur&&cur.condicionIva)||'')
       });
       if(col==='clientes') e.listaPrecioId=$('e-lista-precio')?.value||'mostrador';
       if(!('deuda' in e)) e.deuda = 0;

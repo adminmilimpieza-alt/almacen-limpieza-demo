@@ -472,7 +472,7 @@ function crearStore(localStorage, catalogoInput){
       const date=new Date(fecha),onlyDate=/^\d{4}-\d{2}-\d{2}$/.test(input.fecha),today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Argentina/Buenos_Aires',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
       if(!Number.isFinite(date.getTime())||(onlyDate?(date.toISOString().slice(0,10)!==input.fecha||input.fecha>today):date.getTime()>Date.now()))throw new Error('La fecha de la compra anterior es inválida.');
       const items=input.items.map(i=>{const p=db.productos.find(p=>p.id===i.id);if(!p||!Number.isFinite(i.cant)||i.cant<=0||!Number.isFinite(i.precio)||i.precio<0)throw new Error('Producto, cantidad o precio inválido.');return {...i,nombre:p.nombre};});
-      const v={id:newId('hist-'),fecha:date.toISOString(),clienteId:cliente.id,clienteSnapshot:{id:cliente.id,nombre:cliente.nombre,extra:cliente.extra||''},items,total:redondear2(items.reduce((a,i)=>a+i.cant*i.precio,0)),historica:true,pago:'historica',turnoId:null,notas:String(input.notas||'')};db.ventas.unshift(v);save(db);return v;
+      const v={id:newId('hist-'),fecha:date.toISOString(),clienteId:cliente.id,clienteSnapshot:{id:cliente.id,nombre:cliente.nombre,extra:cliente.extra||'',documento:cliente.documento||'',condicionIva:cliente.condicionIva||''},items,total:redondear2(items.reduce((a,i)=>a+i.cant*i.precio,0)),historica:true,pago:'historica',turnoId:null,notas:String(input.notas||'')};db.ventas.unshift(v);save(db);return v;
     },
     asignarProveedor(ids,provId){
       const db=load();if(!db.proveedores.some(p=>p.id===provId))throw new Error('Proveedor no encontrado.');
@@ -716,7 +716,7 @@ function crearStore(localStorage, catalogoInput){
       const vid=newId('v');
       const cid=clienteId||'c1';
       const client=db.clientes.find(c=>c.id===cid);
-      const snapshot={id:cid,nombre:client?.nombre||'Mostrador',extra:client?.extra||''};
+      const snapshot={id:cid,nombre:client?.nombre||'Mostrador',extra:client?.extra||'',documento:client?.documento||'',condicionIva:client?.condicionIva||''};
       const v={consumosStock,clienteSnapshot:snapshot,listaPrecioId:client?.listaPrecioId||listaDefault,id:vid, fecha:new Date().toISOString(), items:this.prepararItemsVenta(items), pago, ...importes, clienteId:cid, turnoId:turno.id};
       db.ventas.unshift(v);
       if(pago==='cuenta'){
@@ -739,7 +739,7 @@ function crearStore(localStorage, catalogoInput){
       const consumosStock=consumos(db,order.items,true);comprobarStock(db,consumosStock);
       for(const it of consumosStock)db.productos.find(x=>x.id===it.id).stock-=it.cant;
       const mpClient=db.clientes.find(c=>c.id===(order.cliente_id||'c1'));
-      const venta={clienteSnapshot:{id:mpClient?.id||'c1',nombre:mpClient?.nombre||'Mostrador',extra:mpClient?.extra||''},listaPrecioId:mpClient?.listaPrecioId||listaDefault,id:'mp-'+order.id,mpOrderId:order.id,paymentId:order.payment_id,fecha:new Date().toISOString(),items:order.items,pago:'mercadopago',total:order.total,clienteId:order.cliente_id||'c1',turnoId:turno.id};
+      const venta={clienteSnapshot:{id:mpClient?.id||'c1',nombre:mpClient?.nombre||'Mostrador',extra:mpClient?.extra||'',documento:mpClient?.documento||'',condicionIva:mpClient?.condicionIva||''},listaPrecioId:mpClient?.listaPrecioId||listaDefault,id:'mp-'+order.id,mpOrderId:order.id,paymentId:order.payment_id,fecha:new Date().toISOString(),items:order.items,pago:'mercadopago',total:order.total,clienteId:order.cliente_id||'c1',turnoId:turno.id};
       venta.consumosStock=consumosStock;db.ventas.unshift(venta);
       db.movimientos.unshift({id:'mp-'+order.id,fecha:venta.fecha,tipo:'ingreso',medio:'mercadopago',concepto:'Venta MP '+order.payment_id,monto:order.total,conciliado:true,turnoId:turno.id,ventaId:venta.id});
       save(db); return venta;

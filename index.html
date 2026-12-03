@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Mi Limpieza · Caja y stock</title>
 <link rel="stylesheet" href="css/style.css?v=59">
-<link rel="stylesheet" href="css/remito.css?v=46">
+<link rel="stylesheet" href="css/remito.css?v=47">
 <link rel="stylesheet" href="css/reportes.css?v=44">
 <link rel="stylesheet" href="css/listas-precios.css?v=44">
 <link rel="stylesheet" href="css/informes.css?v=44">
@@ -449,6 +449,15 @@
     <input id="e-tel" placeholder="Teléfono (WhatsApp)">
     <input id="e-ref" placeholder="Referencia (ej: hermano de Juan, casa del fondo)">
     <input id="e-extra" placeholder="Dirección / Notas">
+    <input id="e-doc" placeholder="CUIT / DNI (sale en el remito)">
+    <label class="lbl" id="e-cond-wrap">Condición frente al IVA
+      <select id="e-cond-iva">
+        <option value="Consumidor Final">Consumidor Final</option>
+        <option value="Responsable Inscripto">Responsable Inscripto</option>
+        <option value="Monotributo">Monotributo</option>
+        <option value="Exento">Exento</option>
+      </select>
+    </label>
     <label id="e-lista-wrap">Lista de precios<select id="e-lista-precio"><option value="mostrador">Mostrador</option></select></label>
     <label class="lbl" id="e-nac-wrap">Fecha de nacimiento
       <input id="e-nac" type="date">
@@ -461,7 +470,7 @@
 </dialog>
 
 <script src="js/catalogo.js?v=44"></script>
-<script src="js/store.js?v=48"></script>
+<script src="js/store.js?v=49"></script>
 <script src="js/negocio-online.js?v=48"></script>
 <script src="js/pagos.js?v=44"></script>
 <script src="js/scan.js?v=44"></script>
@@ -469,7 +478,7 @@
 <script src="js/stock.js?v=54"></script>
 <script src="js/promociones.js?v=44"></script>
 <script src="js/respaldo-drive.js?v=44"></script>
-<script src="js/entidades.js?v=44"></script>
+<script src="js/entidades.js?v=45"></script>
 <script src="js/cumple.js?v=44"></script>
 <script src="js/exportar-informe.js?v=44"></script>
 <script src="js/listas-precios.js?v=44"></script>
@@ -482,7 +491,7 @@
 <script src="js/precios-online.js?v=44"></script>
 
 <script type="module" src="js/fotos.mjs?v=45"></script>
-<script type="module" src="js/remito.mjs?v=46"></script>
+<script type="module" src="js/remito.mjs?v=47"></script>
 <script type="module" src="js/comparar-proveedor.mjs?v=44"></script>
 <script type="module" src="js/importar-lista.mjs?v=44"></script>
 </body>

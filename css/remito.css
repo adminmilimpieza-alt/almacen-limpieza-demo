@@ -26,6 +26,7 @@
 #remito-print .remito-cliente>div:last-child{border-right:0}
 #remito-print .remito-cliente span{display:block;font-size:6.5pt;text-transform:uppercase;letter-spacing:.04em}
 #remito-print .remito-cliente strong{display:block;font-size:8.5pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#remito-print .remito-cliente small{display:block;font-size:6.5pt;margin-top:.3mm}
 
 /* Detalle. */
 #remito-print .remito-detalle{width:100%;border-collapse:collapse;table-layout:fixed;font:8.5pt Arial,Helvetica,sans-serif}
@@ -37,8 +38,9 @@
 #remito-print .remito-continuacion .remito-descripcion{font-style:italic}
 #remito-print .remito-importe{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 
-/* Pie: firmas a la izquierda, totales a la derecha. */
-#remito-print .remito-pie{margin-top:auto;padding-top:1.5mm;display:flex;gap:3mm;align-items:flex-end;break-inside:avoid}
+/* Pie: firmas a la izquierda, totales a la derecha. El bloque completo se apoya abajo. */
+#remito-print .remito-bottom{margin-top:auto}
+#remito-print .remito-pie{padding-top:1.5mm;display:flex;gap:3mm;align-items:flex-end;break-inside:avoid}
 #remito-print .remito-firmas{flex:1 1 auto;display:flex;gap:3mm}
 #remito-print .remito-firmas>div{flex:1;border:1px solid #000;border-radius:1mm;height:13mm;padding:1mm 2mm;display:flex;flex-direction:column;justify-content:space-between}
 #remito-print .remito-firmas span{font-size:7pt;font-weight:bold}

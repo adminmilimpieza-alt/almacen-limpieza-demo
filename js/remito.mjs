@@ -47,10 +47,15 @@ function datosNegocio(cfg){
 }
 export function htmlRemito(remito,capacidad=16,cfg={},numero=''){
  const fecha=new Date(remito.fecha).toLocaleDateString('es-AR',{timeZone:'America/Argentina/Cordoba'});
- const hora=new Date(remito.fecha).toLocaleTimeString('es-AR',{timeZone:'America/Argentina/Cordoba',hour:'2-digit',minute:'2-digit'});
+ const hora=new Date(remito.fecha).toLocaleTimeString('es-AR',{timeZone:'America/Argentina/Cordoba',hour:'2-digit',minute:'2-digit',hour12:false});
  const paginas=paginasRemito(remito,capacidad);
  const {razon,lineas}=datosNegocio(cfg);
  const cliente=remito.cliente||{};
+ // Sin cliente identificado (o el genérico "Mostrador") el remito va a consumidor final.
+ const nombreCliente=String(cliente.nombre||'').trim();
+ const esConsumidorFinal=!nombreCliente||/^mostrador$/i.test(nombreCliente);
+ const nombreMostrado=esConsumidorFinal?'CONSUMIDOR FINAL':nombreCliente;
+ const condicion=String(cliente.condicionIva||'').trim()||(esConsumidorFinal?'Consumidor Final':'');
  return paginas.map((pagina,n)=>{
   const rows=pagina.filas.map(({item:i,index,texto,continuacion})=>`<tr ${continuacion?'class="remito-continuacion"':`data-item="${index}"`}><td class="remito-cantidad">${continuacion?'':escape(Number(i.cant).toLocaleString('es-AR',{maximumFractionDigits:3}))}</td><td class="remito-descripcion">${escape(texto)}</td><td class="remito-importe">${continuacion?'':money(i.precio)}</td><td class="remito-importe">${continuacion?'':money(Number(i.precio)*Number(i.cant))}</td></tr>`).join('');
   const ultima=n===paginas.length-1;
@@ -63,14 +68,14 @@ export function htmlRemito(remito,capacidad=16,cfg={},numero=''){
    <div class="remito-comprobante"><div class="remito-comprobante-titulo">REMITO</div><div class="remito-comprobante-num">Nº ${escape(numero||'—')}</div><dl><div><dt>Fecha:</dt><dd>${escape(fecha)}</dd></div><div><dt>Hora:</dt><dd>${escape(hora)}</dd></div><div class="remito-hoja-num"><dt>Hoja:</dt><dd>${n+1} de ${paginas.length}</dd></div></dl></div>
   </div>
   <div class="remito-cliente">
-   <div><span>Señor/es</span><strong>${escape(cliente.nombre||'Mostrador')}</strong></div>
+   <div><span>Señor/es</span><strong>${escape(nombreMostrado)}</strong>${condicion?`<small>${escape(condicion)}</small>`:''}</div>
    <div><span>Domicilio</span><strong>${escape(cliente.extra||'—')}</strong></div>
    <div><span>Teléfono</span><strong>${escape(cliente.tel||'—')}</strong></div>
    <div><span>CUIT / DNI</span><strong>${escape(cliente.documento||'—')}</strong></div>
   </div>
   <table class="remito-detalle"><colgroup><col style="width:11%"><col style="width:53%"><col style="width:18%"><col style="width:18%"></colgroup><thead><tr><th>Cant.</th><th>Descripción</th><th>P. unitario</th><th>Importe</th></tr></thead><tbody>${rows}</tbody></table>
-  <div class="remito-pie"><div class="remito-firmas"><div><span>Recibí conforme</span><small>Firma y aclaración</small></div><div><span>Entregado por</span><small>Firma y aclaración</small></div></div><div class="remito-totales">${totales}</div></div>
-  <div class="remito-legal">DOCUMENTO NO VÁLIDO COMO FACTURA · ${razon} · Remito Nº ${escape(numero||'—')}</div>
+  <div class="remito-bottom"><div class="remito-pie"><div class="remito-firmas"><div><span>Recibí conforme</span><small>Firma y aclaración</small></div><div><span>Entregado por</span><small>Firma y aclaración</small></div></div><div class="remito-totales">${totales}</div></div>
+  <div class="remito-legal">DOCUMENTO NO VÁLIDO COMO FACTURA · ${razon} · Remito Nº ${escape(numero||'—')}</div></div>
  </div>`;
  }).join('');
 }
@@ -110,7 +115,7 @@ async function imprimir(db,carrito,clienteId,pago,options={}){
     if(!hojas.length||typeof hojas[0].getBoundingClientRect!=='function')break;
     const fits=hojas.every(hoja=>{
      const bounds=hoja.getBoundingClientRect();
-     return bounds.height>0&&Array.from(hoja.querySelectorAll('.remito-pie, .remito-detalle tr')).every(el=>el.getBoundingClientRect().bottom<=bounds.bottom+.5);
+     return bounds.height>0&&Array.from(hoja.querySelectorAll('.remito-bottom, .remito-detalle tr')).every(el=>el.getBoundingClientRect().bottom<=bounds.bottom+.5);
     });
     if(fits)break;
     if(capacidad===4)throw new Error('El encabezado o los datos son demasiado largos para media hoja. Acortá el nombre o la dirección del cliente antes de imprimir.');
