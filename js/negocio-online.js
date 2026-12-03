@@ -3,6 +3,19 @@ const OnlineBusiness=(()=>{
  const KEY='milimpieza-business-cache-v1',PENDING='milimpieza-operacion-pendiente',DEVICE='milimpieza-device',ALIAS='milimpieza-equipo';
  let lastBeat=0;
  let state=null,revision=null,busy=false,reading=null,started=false,connected=false,initializedUI=false,needsRender=false;
+ // Store de sólo lectura reutilizable: recrearlo en cada consulta serializaba todo
+ // el negocio (JSON.stringify + parse) y la caja consulta precio/disponibilidad
+ // cientos de veces por pantalla. Se invalida cuando llega estado nuevo.
+ let lectorStore=null,lectorRaw='';
+ function lector(){
+  if(!lectorStore){
+   lectorRaw=JSON.stringify(state);
+   const memory={getItem:()=>lectorRaw,setItem(){throw new Error('La consulta intentó modificar datos.');}};
+   lectorStore=MiLimpiezaStoreFactory(memory);
+  }
+  return lectorStore;
+ }
+ function leer(method,args){return lector()[method](...args);}
  let resolveReady;const ready=new Promise(resolve=>resolveReady=resolve);
  const $=id=>document.getElementById(id);
  function status(message){const el=$('negocio-estado');if(el)el.textContent=message;}
@@ -10,11 +23,27 @@ const OnlineBusiness=(()=>{
  function editing(){if(document.querySelector('dialog[open]'))return true;const a=document.activeElement;if(a&&['scan','precio-buscar','stk-q'].includes(a.id))return false;return !!(a&&['INPUT','SELECT','TEXTAREA'].includes(a.tagName)&&a.closest('main, #panel-overlay'));}
  function renderAll(){
   needsRender=true;if(!initializedUI||editing())return;needsRender=false;
-  try{Stock.render();Precios.render();Entidades.render();Pedidos.render();Turnos.render();Reportes.render();Caja.refresh();}catch(error){console.error('No se pudo actualizar una vista',error);}
+  // Sólo se redibuja lo que el operador está viendo: dibujar los ocho módulos
+  // al ingresar costaba ~450 ms sin que nadie los mirara. Al abrir un módulo,
+  // app.js lo dibuja (go()).
+  try{
+   Caja.refresh();
+   const abierto=document.querySelector('#panel-body section[id]');
+   const id=abierto?abierto.id:'';
+   if(id==='mod-stock'){Stock.render();if(typeof Precios!=='undefined'&&document.querySelector('.stock-precios[open]'))Precios.render();}
+   else if(id==='mod-clientes'||id==='mod-proveedores')Entidades.render();
+   else if(id==='mod-pedidos')Pedidos.render();
+   else if(id==='mod-turno'||id==='mod-mov')Turnos.render();
+   else if(id==='mod-reportes')Reportes.render();
+   else if(id==='mod-cumple'&&typeof Cumple!=='undefined')Cumple.render();
+   else if(id==='mod-listas'&&typeof ListasPrecios!=='undefined')ListasPrecios.render();
+   else if(id==='mod-promociones'&&typeof Promociones!=='undefined')Promociones.render();
+   else if(id==='mod-uso'&&typeof Uso!=='undefined')Uso.render();
+  }catch(error){console.error('No se pudo actualizar una vista',error);}
  }
 
  function cache(packet){
-  if(!packet.state)return;needsRender=true;state=structuredClone(packet.state);revision=packet.revision;
+  if(!packet.state)return;needsRender=true;state=structuredClone(packet.state);revision=packet.revision;lectorStore=null;lectorRaw='';
   state.cfg={};state.preciosOnline={revision,entries:state.productos.map(p=>({product:p,costo:p.costo,margen:p.margen,precio:p.precio})),conflicts:[]};
   try{localStorage.setItem(KEY,JSON.stringify(state));}catch{status('Datos online recibidos. No se pudo guardar la copia de lectura en este navegador.');}
  }
@@ -96,6 +125,6 @@ const OnlineBusiness=(()=>{
   try{await refresh(true);if(pending())await recover();}catch(error){gate(error.status===401?'Ingresá la clave de operador para entrar al negocio online.':'No se pudo conectar. Verificá Internet y volvé a ingresar.');}
   return ready;
  }
- return {activo:true,ready,init,refresh,mutate,latir,uso:()=>request('/api/uso'),nombreEquipo,guardarNombreEquipo(nombre){localStorage.setItem(ALIAS,String(nombre||'').slice(0,40));return latir(true);},hasPending:()=>!!pending(),read(method,args){const raw=JSON.stringify(state);const memory={getItem:()=>raw,setItem(){throw new Error('La consulta intentó modificar datos.');}};const store=MiLimpiezaStoreFactory(memory);return store[method](...args);},get:()=>structuredClone(state||{promociones:[],productos:[],clientes:[],proveedores:[],ventas:[],movimientos:[],pedidos:[],turnos:[],cfg:{},catalogo:{}}),applyPhotos,uiReady(){initializedUI=true;renderAll();},revision:()=>revision};
+ return {activo:true,ready,init,refresh,mutate,latir,uso:()=>request('/api/uso'),nombreEquipo,guardarNombreEquipo(nombre){localStorage.setItem(ALIAS,String(nombre||'').slice(0,40));return latir(true);},hasPending:()=>!!pending(),read:leer,get:()=>structuredClone(state||{promociones:[],productos:[],clientes:[],proveedores:[],ventas:[],movimientos:[],pedidos:[],turnos:[],cfg:{},catalogo:{}}),applyPhotos,uiReady(){initializedUI=true;renderAll();},revision:()=>revision};
 })();
 globalThis.OnlineBusiness=OnlineBusiness;

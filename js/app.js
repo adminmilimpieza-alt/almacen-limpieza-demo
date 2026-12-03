@@ -13,6 +13,12 @@ const Panel = (() => {
     // Si ya habia un modulo abierto, se vuelve a su lugar antes de montar el nuevo.
     while(body.firstChild) go._origen.appendChild(body.firstChild);
     body.appendChild(sec);
+    if(id==='mod-stock'&&typeof Stock!=='undefined')Stock.render();
+    if(id==='mod-clientes'||id==='mod-proveedores'){if(typeof Entidades!=='undefined')Entidades.render();}
+    if(id==='mod-pedidos'&&typeof Pedidos!=='undefined')Pedidos.render();
+    if(id==='mod-turno'||id==='mod-mov'){if(typeof Turnos!=='undefined')Turnos.render();}
+    if(id==='mod-reportes'&&typeof Reportes!=='undefined')Reportes.render();
+    if(id==='mod-cumple'&&typeof Cumple!=='undefined')Cumple.render();
     if(id==='mod-listas'&&typeof ListasPrecios!=='undefined')ListasPrecios.render();
     if(id==='mod-promociones'&&typeof Promociones!=='undefined')Promociones.render();
     if(id==='mod-uso'&&typeof Uso!=='undefined')Uso.render();

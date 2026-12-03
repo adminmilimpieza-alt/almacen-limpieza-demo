@@ -42,20 +42,38 @@ const Caja = (() => {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240"><rect width="240" height="240" fill="${bg}"/><text x="120" y="140" font-size="108" text-anchor="middle" dominant-baseline="middle">${emoji}</text></svg>`;
     return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
   }
+  // Un lector USB escribe el código en pocos milisegundos: redibujar el catálogo
+  // completo en cada tecla bloqueaba la caja varios segundos. Se dibuja una sola
+  // vez al terminar la ráfaga; las sugerencias siguen siendo inmediatas.
+  let tCatalogo = 0;
+  function renderCatalogoDiferido(q){
+    clearTimeout(tCatalogo);
+    tCatalogo = setTimeout(()=>{ tCatalogo = 0; renderCatalogo(q); }, 120);
+  }
+  function renderCatalogoAhora(q){
+    clearTimeout(tCatalogo); tCatalogo = 0;
+    renderCatalogo(q);
+  }
   function renderCatalogo(q){
     const box = $('catalogo'); if(!box) return;
     const f = norm(q);
     const db = Store.get();
     const list = (catalogoTipo==='promos' ? (db.promociones||[]).map(p=>({...p,tipo:'promo'})) : db.productos).filter(p => p.activo!==false && (!f || norm(p.nombre+' '+(p.codigo||'')+' '+(p.categoria||'')+' '+(p.presentacion||'')).includes(f)));
+    // Precio y disponible de todo el catálogo en una sola consulta: antes eran
+    // dos consultas por tarjeta y cada una recargaba el negocio completo.
+    let venta = {};
+    try{ venta = Store.catalogoVenta($('f-cliente')?.value || null) || {}; }catch{ venta = {}; }
     const count = $('catalogo-count');
     if(count) count.textContent = f ? `${list.length} resultado${list.length===1?'':'s'}` : `${list.length} productos`;
     box.innerHTML='';
     if(!list.length){ box.innerHTML='<p class="hint catalogo-empty">Nada coincide con la búsqueda.</p>'; return; }
     list.forEach(p=>{
       const card = document.createElement('button'); card.type='button'; card.className='prod-card';
-      if(disponible(p)<=0) card.classList.add('sin-stock');
-      else if(disponible(p)<=5) card.classList.add('bajo-stock');
-      card.disabled = disponible(p)<=0 && (!es5(p)||disponible(p,false)<=0);
+      const info = venta[p.id];
+      const disp = info ? info.disponible : disponible(p);
+      if(disp<=0) card.classList.add('sin-stock');
+      else if(disp<=5) card.classList.add('bajo-stock');
+      card.disabled = disp<=0 && (!es5(p)||disponible(p,false)<=0);
       const img = document.createElement('img'); img.loading='lazy'; img.alt = p.nombre;
       img.src = p.foto || p.img || (p.tipo==='promo'?db.productos.find(x=>x.id===p.items?.[0]?.id)?.foto:null) || placeholder(p);
       img.onerror = ()=>{ img.onerror=null; img.src = placeholder(p); };
@@ -63,10 +81,10 @@ const Caja = (() => {
       const nm = document.createElement('span'); nm.className='pc-name'; nm.textContent = p.nombre;
       const meta = document.createElement('span'); meta.className='pc-meta';
       const cod = document.createElement('span'); cod.textContent = p.codigo||'—';
-      const price = document.createElement('span'); price.className='pc-price'; price.textContent = '$'+precio(p);
+      const price = document.createElement('span'); price.className='pc-price'; price.textContent = '$'+(info?info.precio:precio(p));
       meta.appendChild(cod); meta.appendChild(price);
       const st = document.createElement('span'); st.className='pc-stock';
-      st.textContent = disponible(p)>0 ? 'Stock: '+disponible(p) : 'Sin stock';
+      st.textContent = disp>0 ? 'Stock: '+disp : 'Sin stock';
       body.appendChild(nm); body.appendChild(meta); body.appendChild(st);
       card.appendChild(img); card.appendChild(body);
       card.onclick = ()=>{let env=incluir(p);if(es5(p)&&env&&disponible(p)<=0){if(!confirm('No hay bidones disponibles. ¿Agregar sólo el líquido, sin bidón?'))return;env=false;}agregar(p,env); flash('Agregado: '+p.nombre+' ('+pres(p)+')'); };
@@ -279,11 +297,11 @@ const Caja = (() => {
     const intentar = v => {
       if(ticketBloqueado)return;
       const code = (v||'').trim(); if(!code) return;
-      if(scanAgregar(code)){ cerrarSugerencias(); scan.value=''; scan.focus(); renderCatalogo(''); return; }
+      if(scanAgregar(code)){ cerrarSugerencias(); scan.value=''; scan.focus(); renderCatalogoAhora(''); return; }
       if(primerSugerencia()) return;
       flash(`Código no encontrado: ${code}`); if(typeof Beep!=='undefined')Beep.err(); scan.select();
     };
-    scan.addEventListener('input', ()=>{ sugerencias(scan.value); renderCatalogo(scan.value); });
+    scan.addEventListener('input', ()=>{ sugerencias(scan.value); renderCatalogoDiferido(scan.value); });
     scan.addEventListener('keydown', e=>{
       if(e.key==='Enter'){ e.preventDefault(); intentar(scan.value); }
       else if(e.key==='Escape'){ cerrarSugerencias(); scan.value=''; renderCatalogo(''); }

@@ -393,6 +393,32 @@ function crearStore(localStorage, catalogoInput){
     import(json){ save(JSON.parse(json)); },
     listarListasPrecios(){return listas(load());},
     precioEnLista(id,listaId='mostrador'){return precioLista(load(),id,listaId);},
+    // Precio y disponibilidad de todo el catálogo en una sola pasada.
+    // La caja dibuja hasta ~300 tarjetas por búsqueda: consultarlas de a una
+    // obligaba a recargar el negocio entero en cada consulta.
+    catalogoVenta(clienteId){
+      const db=load();
+      const c=db.clientes.find(x=>x.id===clienteId);
+      const lista=c?.listaPrecioId||listaDefault;
+      const porId=new Map(db.productos.map(p=>[p.id,p]));
+      const out={};
+      for(const p of db.productos){
+        let precio=Number(p.precio)||0;
+        try{ precio=precioLista(db,p.id,lista,undefined); }catch{ /* precio base */ }
+        let disponible=0;
+        if(p.activo!==false){
+          try{
+            const req=consumos(db,[{id:p.id,cant:1}]);
+            disponible=Math.max(0,Math.floor(Math.min(...req.map(r=>{
+              const q=porId.get(r.id);
+              return q?.activo!==false?(q?.stock||0)/r.cant:0;
+            }))));
+          }catch{ disponible=0; }
+        }
+        out[p.id]={precio,disponible};
+      }
+      return out;
+    },
     precioParaCliente(id,clienteId='c1',incluir){const db=load(),c=db.clientes.find(c=>c.id===clienteId);return precioLista(db,id,c?.listaPrecioId||listaDefault,incluir);},
     previsualizarCambioCosto(id,costoNuevo){const db=load(),p=db.productos.find(p=>p.id===id);if(!p)throw new Error('Producto no encontrado.');const old={...p},precioAnterior=precioLista(db,p.id,listaDefault);cambiarCosto(db,p,Number(costoNuevo));return {costoAnterior:old.costo,costoNuevo:p.costo,precioAnterior,precioNuevo:precioLista(db,p.id,listaDefault),margenNuevo:p.margen};},
     editarPrecio(id,field,value){
@@ -757,7 +783,7 @@ const Store=new Proxy(LocalStore,{get(target,key){
   const online=globalThis.OnlineBusiness;
   if(online?.activo){
     if(key==='get')return ()=>online.get();
-    if(['previsualizarPrecioProducto','precioEnvase','disponibilidadVenta','comprobarStockVenta','prepararItemsVenta','totalesCobro','turnoAbierto','ultimoCerrado','resumenTurno','urlCatalogo','estadoCatalogo','catalogoParaPublicar','driftStock','driftPrecio','preciosPendientes','listarListasPrecios','precioEnLista','precioParaCliente','previsualizarCambioCosto','clasificarImportacion'].includes(key))return (...args)=>online.read(key,args);
+    if(['previsualizarPrecioProducto','precioEnvase','disponibilidadVenta','comprobarStockVenta','prepararItemsVenta','totalesCobro','turnoAbierto','ultimoCerrado','resumenTurno','urlCatalogo','estadoCatalogo','catalogoParaPublicar','driftStock','driftPrecio','preciosPendientes','listarListasPrecios','precioEnLista','precioParaCliente','catalogoVenta','previsualizarCambioCosto','clasificarImportacion'].includes(key))return (...args)=>online.read(key,args);
     if(key==='actualizarFotos')return patches=>online.applyPhotos(patches);
     if(key==='export')return ()=>JSON.stringify(online.get(),null,2);
     if(onlineMutations.has(key))return (...args)=>online.mutate(key,args);

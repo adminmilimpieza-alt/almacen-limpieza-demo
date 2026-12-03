@@ -325,6 +325,8 @@ const Stock = (() => {
     if($('rubro-aplicar')) $('rubro-aplicar').onclick=()=>cambiarRubro(false);
     if($('rubro-eliminar')) $('rubro-eliminar').onclick=()=>cambiarRubro(true);
     if($('rubro-origen')) $('rubro-origen').addEventListener('change',()=>{ $('rubros-estado').textContent=''; });
+    const detallesPrecios=document.querySelector?.('.stock-precios')||null;
+    if(detallesPrecios&&typeof Precios!=='undefined') detallesPrecios.addEventListener('toggle',()=>{ if(detallesPrecios.open) Precios.render(); });
     $('stk-rubro').addEventListener('change', render);
     $('stk-prov-filtro').addEventListener('change', render);
     $('stk-ver-ocultos').addEventListener('change', render);
