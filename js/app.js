@@ -22,6 +22,7 @@ const Panel = (() => {
     if(id==='mod-listas'&&typeof ListasPrecios!=='undefined')ListasPrecios.render();
     if(id==='mod-promociones'&&typeof Promociones!=='undefined')Promociones.render();
     if(id==='mod-uso'&&typeof Uso!=='undefined')Uso.render();
+    if(id==='mod-respaldo'&&typeof RemitoConfig!=='undefined')RemitoConfig.render();
     marcarActivo(id);
     $('panel-overlay').hidden = false;
     cerrarDrawer();

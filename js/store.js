@@ -31,6 +31,10 @@ function crearStore(localStorage, catalogoInput){
     promociones:[], ventas:[], clientes:[{id:'c1', nombre:'Mostrador', tel:'', extra:'', deuda:0}],
     proveedores: CATALOGO_SEED.proveedores.map(p=>({id:p.id, nombre:p.nombre, tel:'', notas:p.notas||''})),
     movimientos:[], pedidos:[], turnos:[],
+    // remitos: documentos emitidos (numeración correlativa compartida).
+    // remito: configuración del talonario y datos del negocio para la impresión.
+    remitos:[],
+    remito:{puntoVenta:'0001', proximo:1, empresa:{razonSocial:'Mi Limpieza', cuit:'', domicilio:'Buenos Aires 770', localidad:'Villa María, Córdoba', telefono:'353 409 8633', instagram:'@milimpieza', email:'', inicioActividades:''}},
     listasPrecios:[{id:'revendedores',nombre:'Revendedores',precios:{}}],
     // catalogo: estado del catalogo publicado (fuente unica de verdad compartida)
     catalogo:{version:'', origen:'', url:'', aplicado:'', stockBase:{}},
@@ -49,6 +53,9 @@ function crearStore(localStorage, catalogoInput){
       db.productos.forEach(p=>{ if(p.activo==null) p.activo=true; if(p.stock==null) p.stock=0; });
       db.catalogo = db.catalogo || {version:'', origen:'', url:'', aplicado:'', stockBase:{}};
       db.catalogo.stockBase = db.catalogo.stockBase || {};
+      db.remitos = Array.isArray(db.remitos) ? db.remitos : [];
+      db.remito = db.remito || {puntoVenta:'0001', proximo:1, empresa:{razonSocial:'Mi Limpieza', domicilio:'Buenos Aires 770', localidad:'Villa María, Córdoba', telefono:'353 409 8633', instagram:'@milimpieza'}};
+      if(db.remito.empresa == null) db.remito.empresa = {};
       db.cfg = db.cfg || {urlCatalogo:''};
       return db;
     }catch{ return seed(); }
@@ -619,6 +626,43 @@ function crearStore(localStorage, catalogoInput){
       if(n) save(db);
       return n;
     },
+    // --- Remitos: numeración correlativa por punto de venta, compartida ---
+    remitoConfig(){const db=load();return db.remito||{puntoVenta:'0001',proximo:1,empresa:{}};},
+    configurarRemito(cfg){
+      const db=load();
+      const actual=db.remito||{puntoVenta:'0001',proximo:1,empresa:{}};
+      const empresa={...actual.empresa};
+      for(const [k,v] of Object.entries(cfg?.empresa||{})) empresa[k]=String(v??'').trim().slice(0,120);
+      const limpio=String(cfg?.puntoVenta??actual.puntoVenta??'').replace(/\D/g,'').slice(-4).padStart(4,'0');
+      const proximo=Math.max(1,Math.floor(Number(cfg?.proximo??actual.proximo)||1));
+      db.remito={puntoVenta:limpio||'0001',proximo,empresa};
+      save(db);
+      return db.remito;
+    },
+    remitoDeVenta(ventaId){
+      if(!ventaId) return null;
+      const r=(load().remitos||[]).find(x=>x.ventaId===ventaId&&!x.anulado);
+      return r?{id:r.id,numero:r.numero}:null;
+    },
+    // Emite el remito y devuelve su número. El correlativo vive en el negocio,
+    // así que dos equipos nunca obtienen el mismo número.
+    emitirRemito(doc){
+      const db=load();
+      const cfg=db.remito||{puntoVenta:'0001',proximo:1,empresa:{}};
+      const secuencia=Math.max(1,Math.floor(Number(cfg.proximo)||1));
+      const puntoVenta=cfg.puntoVenta||'0001';
+      const numero=`${puntoVenta}-${String(secuencia).padStart(8,'0')}`;
+      const id=newId('r');
+      const items=(doc?.items||[]).map(i=>({nombre:String(i.nombre||'').slice(0,200),cant:Number(i.cant)||0,precio:Number(i.precio)||0,pres:String(i.pres||'')}));
+      db.remitos=[{id,numero,puntoVenta,secuencia,fecha:doc?.fecha||new Date().toISOString(),
+        cliente:{nombre:String(doc?.cliente?.nombre||'Mostrador').slice(0,120),extra:String(doc?.cliente?.extra||'').slice(0,200),tel:String(doc?.cliente?.tel||'').slice(0,40),documento:String(doc?.cliente?.documento||'').slice(0,40)},
+        items,subtotal:Number(doc?.subtotal)||0,descuento:Number(doc?.descuento)||0,
+        descuentoPorcentaje:Number(doc?.descuentoPorcentaje)||0,total:Number(doc?.total)||0,
+        ventaId:doc?.ventaId||null,creado:new Date().toISOString()},...(db.remitos||[])];
+      db.remito={...cfg,proximo:secuencia+1};
+      save(db);
+      return {id,numero};
+    },
     // Ocultar / mostrar un producto (no se borra, deja de ofrecerse en caja).
     toggleActivo(id, valor){
       const db=load(); const p=db.productos.find(x=>x.id===id);
@@ -778,12 +822,12 @@ function crearStore(localStorage, catalogoInput){
 // Browser and Worker use the same business rules. Only the storage adapter differs.
 globalThis.MiLimpiezaStoreFactory=crearStore;
 const LocalStore=crearStore(globalThis.localStorage,typeof CATALOGO!=='undefined'?CATALOGO:undefined);
-const onlineMutations=new Set(['guardarProductoEdicion','eliminar','toggleActivo','actualizarPrecios','aplicarMargen','renombrarRubro','editarPrecio','asignarProveedor','abrirTurno','cerrarTurno','cobrar','anularVenta','cobrarDeuda','addMovimiento','conciliar','upsertEntidad','delEntidad','upsertPedido','recibirPedido','delPedido','editarPrecioLista','guardarListaPrecios','eliminarListaPrecios','restablecerPrecioLista','aplicarComparacionCostos','registrarCompraHistorica','aplicarMargenLista','importarCatalogo','configurarEnvases','guardarPromocion','eliminarPromocion','configurarRespaldoDrive']);
+const onlineMutations=new Set(['guardarProductoEdicion','eliminar','toggleActivo','actualizarPrecios','aplicarMargen','renombrarRubro','editarPrecio','asignarProveedor','abrirTurno','cerrarTurno','cobrar','anularVenta','cobrarDeuda','addMovimiento','conciliar','upsertEntidad','delEntidad','upsertPedido','recibirPedido','delPedido','editarPrecioLista','guardarListaPrecios','eliminarListaPrecios','restablecerPrecioLista','aplicarComparacionCostos','registrarCompraHistorica','aplicarMargenLista','importarCatalogo','configurarEnvases','guardarPromocion','eliminarPromocion','configurarRespaldoDrive','emitirRemito','configurarRemito']);
 const Store=new Proxy(LocalStore,{get(target,key){
   const online=globalThis.OnlineBusiness;
   if(online?.activo){
     if(key==='get')return ()=>online.get();
-    if(['previsualizarPrecioProducto','precioEnvase','disponibilidadVenta','comprobarStockVenta','prepararItemsVenta','totalesCobro','turnoAbierto','ultimoCerrado','resumenTurno','urlCatalogo','estadoCatalogo','catalogoParaPublicar','driftStock','driftPrecio','preciosPendientes','listarListasPrecios','precioEnLista','precioParaCliente','catalogoVenta','previsualizarCambioCosto','clasificarImportacion'].includes(key))return (...args)=>online.read(key,args);
+    if(['previsualizarPrecioProducto','precioEnvase','disponibilidadVenta','comprobarStockVenta','prepararItemsVenta','totalesCobro','turnoAbierto','ultimoCerrado','resumenTurno','urlCatalogo','estadoCatalogo','catalogoParaPublicar','driftStock','driftPrecio','preciosPendientes','listarListasPrecios','precioEnLista','precioParaCliente','catalogoVenta','remitoConfig','remitoDeVenta','previsualizarCambioCosto','clasificarImportacion'].includes(key))return (...args)=>online.read(key,args);
     if(key==='actualizarFotos')return patches=>online.applyPhotos(patches);
     if(key==='export')return ()=>JSON.stringify(online.get(),null,2);
     if(onlineMutations.has(key))return (...args)=>online.mutate(key,args);

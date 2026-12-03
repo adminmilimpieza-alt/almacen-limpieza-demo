@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Mi Limpieza · Caja y stock</title>
 <link rel="stylesheet" href="css/style.css?v=59">
-<link rel="stylesheet" href="css/remito.css?v=44">
+<link rel="stylesheet" href="css/remito.css?v=46">
 <link rel="stylesheet" href="css/reportes.css?v=44">
 <link rel="stylesheet" href="css/listas-precios.css?v=44">
 <link rel="stylesheet" href="css/informes.css?v=44">
@@ -341,6 +341,30 @@
       <button id="bk-import" disabled title="La restauración local está desactivada en el negocio online">Restaurar</button>
     </div>
     <div id="bk-info"></div>
+    <details id="remito-config">
+      <summary>Datos del remito</summary>
+      <p class="hint">Salen impresos en el remito. El número es correlativo y lo comparten todos los equipos: no se reinicia al cambiar de computadora.</p>
+      <div class="row">
+        <label>Razón social <input id="rm-razon" maxlength="120" placeholder="Mi Limpieza"></label>
+        <label>CUIT <input id="rm-cuit" maxlength="20" placeholder="30-70701221-4"></label>
+      </div>
+      <div class="row">
+        <label>Domicilio <input id="rm-domicilio" maxlength="120"></label>
+        <label>Localidad <input id="rm-localidad" maxlength="120"></label>
+      </div>
+      <div class="row">
+        <label>Teléfono <input id="rm-telefono" maxlength="40" placeholder="353 409 8633"></label>
+        <label>Instagram <input id="rm-instagram" maxlength="60" placeholder="@milimpieza"></label>
+        <label>Email <input id="rm-email" maxlength="120"></label>
+      </div>
+      <div class="row">
+        <label>Inicio de actividades <input id="rm-inicio" maxlength="40" placeholder="01/01/2020"></label>
+        <label>Punto de venta <input id="rm-punto" maxlength="4" inputmode="numeric" placeholder="0001"></label>
+        <label>Próximo número <input id="rm-proximo" type="number" min="1" step="1"></label>
+        <button id="rm-guardar" class="primary" type="button">Guardar datos del remito</button>
+      </div>
+      <p id="rm-estado" class="hint" role="status" aria-live="polite"></p>
+    </details>
   </section>
   <section id="mod-uso">
     <h2>Uso de la aplicación</h2>
@@ -437,8 +461,8 @@
 </dialog>
 
 <script src="js/catalogo.js?v=44"></script>
-<script src="js/store.js?v=47"></script>
-<script src="js/negocio-online.js?v=47"></script>
+<script src="js/store.js?v=48"></script>
+<script src="js/negocio-online.js?v=48"></script>
 <script src="js/pagos.js?v=44"></script>
 <script src="js/scan.js?v=44"></script>
 <script src="js/caja.js?v=46"></script>
@@ -453,11 +477,12 @@
 <script src="js/turnos.js?v=45"></script>
 <script src="js/reportes.js?v=45"></script>
 <script src="js/uso.js?v=45"></script>
-<script src="js/app.js?v=46"></script>
+<script src="js/remito-config.js?v=2"></script>
+<script src="js/app.js?v=47"></script>
 <script src="js/precios-online.js?v=44"></script>
 
 <script type="module" src="js/fotos.mjs?v=45"></script>
-<script type="module" src="js/remito.mjs?v=44"></script>
+<script type="module" src="js/remito.mjs?v=46"></script>
 <script type="module" src="js/comparar-proveedor.mjs?v=44"></script>
 <script type="module" src="js/importar-lista.mjs?v=44"></script>
 </body>

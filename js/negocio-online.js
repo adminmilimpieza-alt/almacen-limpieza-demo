@@ -39,6 +39,7 @@ const OnlineBusiness=(()=>{
    else if(id==='mod-listas'&&typeof ListasPrecios!=='undefined')ListasPrecios.render();
    else if(id==='mod-promociones'&&typeof Promociones!=='undefined')Promociones.render();
    else if(id==='mod-uso'&&typeof Uso!=='undefined')Uso.render();
+   else if(id==='mod-respaldo'&&typeof RemitoConfig!=='undefined')RemitoConfig.render();
   }catch(error){console.error('No se pudo actualizar una vista',error);}
  }
 

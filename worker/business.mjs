@@ -1,15 +1,15 @@
 import '../js/store.js';
 import catalogo from '../data/catalogo.json' with {type:'json'};
 import {authenticated} from './security.mjs';
-const cols=['productos','clientes','proveedores','ventas','movimientos','pedidos','turnos','listasPrecios','promociones'];
-const allowed=new Set(['guardarProductoEdicion','eliminar','toggleActivo','actualizarPrecios','aplicarMargen','renombrarRubro','editarPrecio','asignarProveedor','abrirTurno','cerrarTurno','cobrar','anularVenta','cobrarDeuda','addMovimiento','conciliar','upsertEntidad','delEntidad','upsertPedido','recibirPedido','delPedido','editarPrecioLista','guardarListaPrecios','eliminarListaPrecios','restablecerPrecioLista','aplicarComparacionCostos','registrarCompraHistorica','aplicarMargenLista','importarCatalogo','configurarEnvases','guardarPromocion','eliminarPromocion','configurarRespaldoDrive']);
+const cols=['productos','clientes','proveedores','ventas','movimientos','pedidos','turnos','listasPrecios','promociones','remitos'];
+const allowed=new Set(['guardarProductoEdicion','eliminar','toggleActivo','actualizarPrecios','aplicarMargen','renombrarRubro','editarPrecio','asignarProveedor','abrirTurno','cerrarTurno','cobrar','anularVenta','cobrarDeuda','addMovimiento','conciliar','upsertEntidad','delEntidad','upsertPedido','recibirPedido','delPedido','editarPrecioLista','guardarListaPrecios','eliminarListaPrecios','restablecerPrecioLista','aplicarComparacionCostos','registrarCompraHistorica','aplicarMargenLista','importarCatalogo','configurarEnvases','guardarPromocion','eliminarPromocion','configurarRespaldoDrive','emitirRemito','configurarRemito']);
 const fail=(message,status=400)=>Object.assign(new Error(message),{status});
 const json=data=>Response.json(data,{headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const validId=id=>typeof id==='string'&&/^[\w-]{1,100}$/.test(id)&&!['__proto__','prototype','constructor'].includes(id);
 const margin=n=>typeof n==='number'&&Number.isFinite(n)&&n>=-100&&n<=1e12;
 const number=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=1e12;
 function factory(state){const memory=new Map(state?[['almacen_mi_limpieza_v11',JSON.stringify(state)]]:[]);return globalThis.MiLimpiezaStoreFactory({getItem:k=>memory.get(k)||null,setItem:(k,v)=>memory.set(k,v)},catalogo);}
-function publicState(state){return Object.fromEntries([...cols.map(c=>[c,state[c]]),['catalogo',state.catalogo||{}]]);}
+function publicState(state){return Object.fromEntries([...cols.map(c=>[c,state[c]]),['catalogo',state.catalogo||{}],['remito',state.remito||{}]]);}
 const initialized=new WeakMap();
 async function initialize(env){
  let pending=initialized.get(env.DB);if(!pending){pending=initializeDatabase(env);initialized.set(env.DB,pending);pending.catch(()=>initialized.delete(env.DB));}return pending;
@@ -45,6 +45,8 @@ function validateState(state){
  for(const l of state.listasPrecios){if(l.id==='mostrador'||typeof l.nombre!=='string'||!l.nombre.trim()||l.nombre.length>100||!l.precios||Array.isArray(l.precios)||typeof l.precios!=='object'||Object.entries(l.precios).some(([id,v])=>!state.productos.some(p=>p.id===id)||!number(v)))throw fail('Lista de precios inválida.');}
  for(const c of state.clientes)if(c.listaPrecioId&&c.listaPrecioId!=='mostrador'&&!state.listasPrecios.some(l=>l.id===c.listaPrecioId))throw fail('La lista del cliente no existe.');
  if(state.turnos.filter(t=>t.estado==='abierto').length>1)throw fail('Ya hay una caja abierta.');
+ for(const r of state.remitos||[]){if(typeof r.numero!=='string'||!/^\d{4}-\d{8}$/.test(r.numero)||!Array.isArray(r.items)||r.items.length>200||!number(r.subtotal)||!number(r.total))throw fail('Remito inválido.');}
+ {const cfg=state.remito||{};const pv=cfg.puntoVenta??'0001';if(typeof pv!=='string'||!/^\d{4}$/.test(pv))throw fail('Punto de venta inválido.');if(cfg.proximo!=null&&!(Number.isInteger(cfg.proximo)&&cfg.proximo>=1))throw fail('Numeración de remitos inválida.');}
  for(const promo of state.promociones||[]){if(typeof promo.nombre!=='string'||!promo.nombre.trim()||!number(promo.precio)||!Array.isArray(promo.items)||!promo.items.length||promo.items.some(c=>!state.productos.some(p=>p.id===c.id)||!Number.isInteger(c.cant)||c.cant<=0))throw fail('Promoción inválida.');}
  for(const m of state.movimientos)if(!number(m.monto)||!['ingreso','egreso'].includes(m.tipo)||!['efectivo','mercadopago','banco'].includes(m.medio))throw fail('Movimiento inválido.');
  for(const v of state.ventas){if(!stateClient(state,v.clienteId)||(!v.historica&&!state.turnos.some(t=>t.id===v.turnoId))||!number(v.total))throw fail('Venta inválida.');items(v.items,state,false);}
@@ -74,6 +76,8 @@ function validateOperation(op,args,state){
  if(op==='asignarProveedor'&&(!Array.isArray(args[0])||args[0].some(id=>!state.productos.some(p=>p.id===id))||!state.proveedores.some(p=>p.id===args[1])))throw fail('Proveedor o productos inválidos.');
  if(op==='aplicarMargen'&&!['propio',''].includes(args[0])&&!number(args[0]))throw fail('Margen inválido.');
  if(op==='renombrarRubro'&&(typeof args[0]!=='string'||!args[0].trim()||args[0].length>80||(args[1]!=null&&(typeof args[1]!=='string'||args[1].length>80))||args[0].trim()===(String(args[1]??'').trim()||'General')))throw fail('Rubro inválido.');
+ if(op==='configurarRemito'){const c=args[0];const empresa=c?.empresa;if(!c||typeof c!=='object'||Array.isArray(c)||(c.puntoVenta!=null&&!/^\d{1,4}$/.test(String(c.puntoVenta)))||(c.proximo!=null&&!(Number.isInteger(c.proximo)&&c.proximo>=1&&c.proximo<=99999999))||(empresa!=null&&(typeof empresa!=='object'||Array.isArray(empresa)||Object.values(empresa).some(v=>typeof v!=='string'||v.length>120||/[<>]/.test(v)))))throw fail('Configuración de remito inválida.');}
+ if(op==='emitirRemito'){const d=args[0];if(!d||typeof d!=='object'||Array.isArray(d)||!Array.isArray(d.items)||d.items.length>200||!number(d.subtotal)||d.subtotal<0||!number(d.total)||d.total<0||typeof d.cliente?.nombre!=='string'||d.cliente.nombre.length>120)throw fail('Remito inválido.');}
  if(op==='importarCatalogo'){
   const filas=args[0]?.filas;
   if(!Array.isArray(filas)||!filas.length||filas.length>2000)throw fail('La lista debe tener entre 1 y 2000 productos.');
@@ -133,7 +137,7 @@ export async function transactBusiness(env,{id,revision,op,args,verifiedMP}){
  }catch(e){throw e.status?e:fail(e.message);}
  const state=publicState(store.get());validateState(state);const next=crypto.randomUUID();
  const sequence=(current.state.sequence||0)+1;state.sequence=sequence;
- const statements=[env.DB.prepare('UPDATE business_meta SET revision=?,data=? WHERE id=1 AND revision=?').bind(next,JSON.stringify({catalogo:state.catalogo,sequence}),revision)];
+ const statements=[env.DB.prepare('UPDATE business_meta SET revision=?,data=? WHERE id=1 AND revision=?').bind(next,JSON.stringify({catalogo:state.catalogo,sequence,remito:state.remito}),revision)];
  for(const col of cols){
  const before=new Map(current.state[col].map(row=>[row.id,JSON.stringify(row)]));
  const after=new Set(state[col].map(row=>row.id));
