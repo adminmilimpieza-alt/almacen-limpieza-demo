@@ -22,17 +22,17 @@ export function precioLista(db,p,id='mostrador') {
   return Math.round((base+extras+(e&&p.incluirEnvaseDefecto!==false?numero(id!=='mostrador'&&envaseParticular!=null?envaseParticular:e.precio):0))*100)/100;
 }
 export function crearInforme(db,op={}) {
-  const tipo=op.tipo||'ventas', clientes=db.clientes||[], productos=db.productos||[];
+  const tipo=op.tipo||'ventas', clientes=(db.clientes||[]).filter(c=>!c.archivadoEn), productos=db.productos||[];
   const cliente=clientes.find(c=>c.id===op.clienteId);
   const listaId=op.listaId||cliente?.listaPrecioId||'mostrador';
   const nombreLista=listas(db).find(l=>l.id===listaId)?.nombre||'Mostrador';
   const informe={titulo:'',subtitulo:'',columnas:[],filas:[],resumen:[]};
-  const ventas=(db.ventas||[]).filter(v=>!v.anulada&&!v.anulado&&enRango(v.fecha,op.desde,op.hasta)&&(!op.clienteId||v.clienteId===op.clienteId));
+  const ventas=(db.ventas||[]).filter(v=>!v.archivadoEn&&!v.anulada&&!v.anulado&&enRango(v.fecha,op.desde,op.hasta)&&(!op.clienteId||v.clienteId===op.clienteId));
   const periodo=`Desde ${op.desde||'el inicio'} hasta ${op.hasta||'hoy'} · fechas de Argentina`;
   if(tipo==='precios') {
     Object.assign(informe,{titulo:`Lista de precios · ${nombreLista}`,subtitulo:cliente?`Para ${cliente.nombre}`:'Precios de venta',fotos:productos.filter(p=>p.activo!==false).map(p=>p.foto||''),columnas:['Código','Producto','Presentación','Venta'],filas:productos.filter(p=>p.activo!==false).map(p=>[p.codigo||'',p.nombre,p.presentacion||'',precioLista(db,p,listaId)])});
   } else if(tipo==='clientes') {
-    Object.assign(informe,{titulo:'Clientes · uso interno',subtitulo:'Contiene datos privados y deuda actual',columnas:['Cliente','Teléfono','Dirección','Referencia','Rol','Lista asignada','Deuda actual'],filas:clientes.filter(c=>!op.clienteId||c.id===op.clienteId).map(c=>[c.nombre,c.tel||'',c.extra||c.direccion||'',c.ref||'',c.rol||'—',listas(db).find(l=>l.id===(c.listaPrecioId||'mostrador'))?.nombre||'Mostrador',numero(c.deuda)])});
+    Object.assign(informe,{titulo:'Clientes · uso interno',subtitulo:'Contiene datos privados y deuda actual',columnas:['Cliente','Teléfono','Dirección','Referencia','Rol','Lista asignada','Deuda actual'],filas:clientes.filter(c=>c.id!=='c1'&&(!op.clienteId||c.id===op.clienteId)).map(c=>[c.nombre,c.tel||'',c.extra||c.direccion||'',c.ref||'',c.rol||'—',listas(db).find(l=>l.id===(c.listaPrecioId||'mostrador'))?.nombre||'Mostrador',numero(c.deuda)])});
   } else if(tipo==='caja') {
     const movimientos=(db.movimientos||[]).filter(m=>!m.anulado&&(!m.archivadoEn||op.incluirArchivados)&&enRango(m.fecha,op.desde,op.hasta)).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
     const ingreso=movimientos.filter(m=>m.tipo==='ingreso').reduce((s,m)=>s+numero(m.monto),0);

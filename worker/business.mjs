@@ -2,7 +2,7 @@ import '../js/store.js';
 import catalogo from '../data/catalogo.json' with {type:'json'};
 import {authenticated} from './security.mjs';
 const cols=['productos','clientes','proveedores','ventas','movimientos','pedidos','turnos','listasPrecios','promociones','remitos'];
-const allowed=new Set(['guardarProductoEdicion','eliminar','toggleActivo','actualizarPrecios','aplicarMargen','renombrarRubro','editarPrecio','asignarProveedor','abrirTurno','cerrarTurno','iniciarPeriodoCaja','cobrar','anularVenta','cobrarDeuda','addMovimiento','conciliar','upsertEntidad','delEntidad','upsertPedido','recibirPedido','delPedido','editarPrecioLista','guardarListaPrecios','eliminarListaPrecios','restablecerPrecioLista','aplicarComparacionCostos','registrarCompraHistorica','aplicarMargenLista','importarCatalogo','configurarEnvases','guardarPromocion','eliminarPromocion','configurarRespaldoDrive','emitirRemito','configurarRemito']);
+const allowed=new Set(['guardarProductoEdicion','eliminar','toggleActivo','actualizarPrecios','aplicarMargen','renombrarRubro','editarPrecio','asignarProveedor','abrirTurno','cerrarTurno','iniciarPeriodoCaja','archivarClientesEHistorial','cobrar','anularVenta','cobrarDeuda','addMovimiento','conciliar','upsertEntidad','delEntidad','upsertPedido','recibirPedido','delPedido','editarPrecioLista','guardarListaPrecios','eliminarListaPrecios','restablecerPrecioLista','aplicarComparacionCostos','registrarCompraHistorica','aplicarMargenLista','importarCatalogo','configurarEnvases','guardarPromocion','eliminarPromocion','configurarRespaldoDrive','emitirRemito','configurarRemito']);
 const fail=(message,status=400)=>Object.assign(new Error(message),{status});
 const json=data=>Response.json(data,{headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const validId=id=>typeof id==='string'&&/^[\w-]{1,100}$/.test(id)&&!['__proto__','prototype','constructor'].includes(id);
@@ -53,7 +53,7 @@ function validateState(state){
  for(const m of state.movimientos)if(!state.turnos.some(t=>t.id===m.turnoId))throw fail('Turno no encontrado.');
  for(const p of state.pedidos){if(p.provId&&!state.proveedores.some(x=>x.id===p.provId))throw fail('Proveedor no encontrado.');items(p.items,state,false);}
 }
-export function comprobarTicket(state,ticket,clienteId){if(!stateClient(state,clienteId||'c1'))throw fail('Cliente no encontrado.');items(ticket,state,true,clienteId||'c1');const s=factory(state);try{s.comprobarStockVenta(ticket);}catch(e){throw fail(e.message,409);}return s.prepararItemsVenta(ticket);}
+export function comprobarTicket(state,ticket,clienteId){if(!state.clientes.some(c=>c.id===(clienteId||'c1')&&!c.archivadoEn))throw fail('Cliente no encontrado.');items(ticket,state,true,clienteId||'c1');const s=factory(state);try{s.comprobarStockVenta(ticket);}catch(e){throw fail(e.message,409);}return s.prepararItemsVenta(ticket);}
 export async function readBusiness(env){await initialize(env);return snapshot(env);}
 function items(list,state,sale=true,clienteId='c1'){
  if(!Array.isArray(list)||!list.length||list.length>2000)throw fail('Productos inválidos.');const ids=new Set(),store=sale?factory(state):null;

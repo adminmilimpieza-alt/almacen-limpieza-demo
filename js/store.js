@@ -737,6 +737,7 @@ function crearStore(localStorage, catalogoInput){
       const vid=newId('v');
       const cid=clienteId||'c1';
       const client=db.clientes.find(c=>c.id===cid);
+      if(client?.archivadoEn)throw new Error('Elegí un cliente activo.');
       const snapshot={id:cid,nombre:client?.nombre||'Mostrador',extra:client?.extra||'',documento:client?.documento||'',condicionIva:client?.condicionIva||''};
       const v={consumosStock,clienteSnapshot:snapshot,listaPrecioId:client?.listaPrecioId||listaDefault,id:vid, fecha:new Date().toISOString(), items:this.prepararItemsVenta(items), pago, ...importes, clienteId:cid, turnoId:turno.id};
       db.ventas.unshift(v);
@@ -785,7 +786,7 @@ function crearStore(localStorage, catalogoInput){
       const db=load();
       const turno=db.turnos.find(t=>t.estado==='abierto');
       if(!turno) throw new Error('Abrí la caja primero (panel Turno)');
-      const c=db.clientes.find(x=>x.id===clienteId); if(!c) throw new Error('Cliente no encontrado');
+      const c=db.clientes.find(x=>x.id===clienteId); if(!c||c.archivadoEn) throw new Error('Cliente no encontrado');
       monto=Number(monto); if(!(monto>0)) throw new Error('Monto inválido');
       if(monto>(c.deuda||0)) throw new Error('El monto supera la deuda ($'+c.deuda+')');
       c.deuda-=monto;
@@ -797,6 +798,19 @@ function crearStore(localStorage, catalogoInput){
       if(!turno) throw new Error('Abrí la caja primero (panel Turno)');
       m.turnoId=turno.id; m.id=m.id||newId('m'); m.fecha=m.fecha||new Date().toISOString(); m.conciliado=!!m.conciliado; db.movimientos.unshift(m); save(db); },
     conciliar(id, v){ const db=load(); const m=db.movimientos.find(x=>x.id===id); if(m){m.conciliado=!!v; save(db);} },
+    archivarClientesEHistorial(esperado){
+      const db=load();
+      const clientes=db.clientes.filter(c=>c.id!=='c1'&&!c.archivadoEn);
+      const ventas=db.ventas.filter(v=>!v.archivadoEn);
+      if(clientes.length!==esperado?.clientes||ventas.length!==esperado?.ventas){
+        throw new Error('Cambiaron los datos. Actualizá y revisá antes de archivar.');
+      }
+      if(!clientes.length&&!ventas.length)throw new Error('No hay clientes ni ventas para archivar.');
+      const archivadoEn=new Date().toISOString();
+      for(const registro of [...clientes,...ventas])registro.archivadoEn=archivadoEn;
+      save(db);
+      return esperado;
+    },
     upsertEntidad(col,e,base){
       const db=load(),i=db[col].findIndex(x=>x.id===e.id);
       if(base===null&&i>=0)throw new Error('El registro ya existe. Actualizá los datos.');
@@ -843,7 +857,7 @@ function crearStore(localStorage, catalogoInput){
 // Browser and Worker use the same business rules. Only the storage adapter differs.
 globalThis.MiLimpiezaStoreFactory=crearStore;
 const LocalStore=crearStore(globalThis.localStorage,typeof CATALOGO!=='undefined'?CATALOGO:undefined);
-const onlineMutations=new Set(['guardarProductoEdicion','eliminar','toggleActivo','actualizarPrecios','aplicarMargen','renombrarRubro','editarPrecio','asignarProveedor','abrirTurno','cerrarTurno','iniciarPeriodoCaja','cobrar','anularVenta','cobrarDeuda','addMovimiento','conciliar','upsertEntidad','delEntidad','upsertPedido','recibirPedido','delPedido','editarPrecioLista','guardarListaPrecios','eliminarListaPrecios','restablecerPrecioLista','aplicarComparacionCostos','registrarCompraHistorica','aplicarMargenLista','importarCatalogo','configurarEnvases','guardarPromocion','eliminarPromocion','configurarRespaldoDrive','emitirRemito','configurarRemito']);
+const onlineMutations=new Set(['guardarProductoEdicion','eliminar','toggleActivo','actualizarPrecios','aplicarMargen','renombrarRubro','editarPrecio','asignarProveedor','abrirTurno','cerrarTurno','iniciarPeriodoCaja','archivarClientesEHistorial','cobrar','anularVenta','cobrarDeuda','addMovimiento','conciliar','upsertEntidad','delEntidad','upsertPedido','recibirPedido','delPedido','editarPrecioLista','guardarListaPrecios','eliminarListaPrecios','restablecerPrecioLista','aplicarComparacionCostos','registrarCompraHistorica','aplicarMargenLista','importarCatalogo','configurarEnvases','guardarPromocion','eliminarPromocion','configurarRespaldoDrive','emitirRemito','configurarRemito']);
 const Store=new Proxy(LocalStore,{get(target,key){
   const online=globalThis.OnlineBusiness;
   if(online?.activo){

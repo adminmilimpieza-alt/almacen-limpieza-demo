@@ -5,7 +5,7 @@ const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
 const money=value=>Number(value).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});
 export function prepararRemito(db,carrito=[],clienteId,pago,options={}){
  const ventas=db.ventas||[];
- const imprimible=v=>!v.historica&&!v.anulada&&v.items?.length;
+ const imprimible=v=>!v.archivadoEn&&!v.historica&&!v.anulada&&v.items?.length;
  const venta=options.ventaId
   ? ventas.find(v=>v.id===options.ventaId&&imprimible(v))
   : carrito.length?null:ventas.find(imprimible);

@@ -14,7 +14,7 @@ const Cumple = (() => {
     return { y, m:mes, d };
   }
   function clientes(){
-    return Store.get().clientes.filter(c => c.id!=='c1').map(c => {
+    return Store.get().clientes.filter(c => c.id!=='c1'&&!c.archivadoEn).map(c => {
       const f = clienteDe(c); return f ? { c, f } : null;
     }).filter(Boolean);
   }

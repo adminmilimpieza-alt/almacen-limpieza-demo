@@ -189,7 +189,7 @@ const Caja = (() => {
   }
   function renderRemitos(){
     const ventas=Store.get().ventas||[];
-    const imprimible=v=>!v.historica&&!v.anulada&&v.items?.length;
+    const imprimible=v=>!v.archivadoEn&&!v.historica&&!v.anulada&&v.items?.length;
     const boton=$('t-print');
     boton.textContent=carrito.length?'Imprimir remito':'Imprimir último remito';
     boton.disabled=!carrito.length&&!ventas.some(imprimible);
@@ -253,12 +253,13 @@ const Caja = (() => {
   function renderClientes(){
     const db = Store.get();
     const selected=$('f-cliente').value;
-    $('f-cliente').innerHTML = db.clientes.map(c=>{
+    const activos=db.clientes.filter(c=>!c.archivadoEn);
+    $('f-cliente').innerHTML = activos.map(c=>{
       const ref = (c.ref || c.extra) ? ' · '+(c.ref || c.extra) : '';
       const cumple = esCumpleHoy(c.nac) ? ' 🎂' : '';
       return `<option value="${c.id}">${c.nombre}${ref}${cumple}</option>`;
     }).join('');
-    if(db.clientes.some(c=>c.id===selected)) $('f-cliente').value=selected;
+    if(activos.some(c=>c.id===selected)) $('f-cliente').value=selected;
     clienteAnterior=$('f-cliente').value;
   }
   function renderMovimientos(){

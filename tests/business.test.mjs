@@ -171,3 +171,29 @@ test('iniciar un período archiva la caja sin romper ventas, remitos ni stock',a
  await run('addMovimiento',[{tipo:'ingreso',medio:'efectivo',concepto:'Período nuevo',monto:25}]);
  assert.deepEqual(current.state.movimientos.filter(m=>!m.archivadoEn).map(m=>m.turnoId),[nuevo.id]);
 });
+
+test('archivar clientes e historial conserva Mostrador, ventas, remitos y stock para el respaldo',async()=>{
+ const env={DB:db(),ADMIN_PASSWORD:password};
+ let current=await (await read(env)).json();
+ const run=async(name,args)=>current=await transactBusiness(env,op(current.revision,name,args));
+ await run('upsertEntidad',['clientes',{id:'archivo-cliente',nombre:'Cliente anterior',deuda:0},null]);
+ await run('abrirTurno',[0]);
+ const p=current.state.productos[0];
+ const linea={id:p.id,nombre:p.nombre,cant:1,precio:p.precio};
+ await run('cobrar',[[linea],'efectivo','archivo-cliente']);
+ const venta=current.state.ventas[0];
+ await run('emitirRemito',[{ventaId:venta.id,cliente:{nombre:'Cliente anterior'},items:venta.items,subtotal:venta.total,total:venta.total}]);
+ const antes=current.state;
+ await run('archivarClientesEHistorial',[{clientes:1,ventas:1}]);
+ assert.deepEqual(current.state.clientes.filter(c=>!c.archivadoEn).map(c=>c.id),['c1']);
+ assert.equal(current.state.ventas[0].id,venta.id);
+ assert.ok(current.state.ventas[0].archivadoEn);
+ assert.deepEqual(current.state.remitos,antes.remitos);
+ assert.deepEqual(current.state.productos,antes.productos);
+ const {crearInforme}=await import('../js/reportes-datos.mjs');
+ assert.equal(crearInforme(current.state,{tipo:'ventas'}).filas.length,0);
+ assert.equal(crearInforme(current.state,{tipo:'historial'}).filas.length,0);
+ await assert.rejects(run('cobrar',[[linea],'efectivo','archivo-cliente']),/cliente activo/i);
+ await run('cobrar',[[linea],'efectivo','c1']);
+ assert.equal(crearInforme(current.state,{tipo:'ventas'}).filas.length,1);
+});

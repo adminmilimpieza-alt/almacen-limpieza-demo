@@ -23,7 +23,7 @@ const Entidades = (() => {
   function renderCumples(){
     const box = $('cumples-alert'); if(!box) return;
     const hoy = [], prox = [];
-    Store.get().clientes.forEach(c=>{
+    Store.get().clientes.filter(c=>!c.archivadoEn).forEach(c=>{
       const d = diasCumple(c.nac);
       if(d===0) hoy.push(c);
       else if(d!==null && d<=7) prox.push({c, d});
@@ -64,7 +64,10 @@ const Entidades = (() => {
     renderCumples();
     // Clientes
     const tb = $('tabla-cli'); tb.innerHTML='';
-    db.clientes.forEach(e=>{
+    const activos=db.clientes.filter(c=>c.id!=='c1'&&!c.archivadoEn);
+    if(!activos.length)tb.innerHTML='<tr><td colspan="8">No hay clientes cargados.</td></tr>';
+    $('cli-archivar').disabled=!activos.length&&!db.ventas.some(v=>!v.archivadoEn);
+    activos.forEach(e=>{
       const tr = document.createElement('tr');
       const deuda = e.deuda||0;
       const hoy = diasCumple(e.nac)===0;
@@ -84,8 +87,6 @@ const Entidades = (() => {
           catch(err){ alert(err.message); } };
         td.appendChild(inp); td.appendChild(med); td.appendChild(bC);
       }
-      const bH=document.createElement('button');bH.textContent='Ver compras';bH.onclick=()=>Reportes.verHistorial(e.id).catch(err=>alert(err.message));
-      td.appendChild(bH);
       const bE = document.createElement('button'); bE.textContent='Editar';
       bE.onclick=()=>abrir('clientes', e);
       const bD = document.createElement('button'); bD.textContent='Borrar';
@@ -113,6 +114,28 @@ const Entidades = (() => {
     $('form-ent').onsubmit=event=>{event.preventDefault();$('e-guardar').click();};
     $('cancelar-ent').onclick=()=>$('modal-ent').close();
     $('cli-nuevo').onclick=()=>abrir('clientes', null);
+    const archivo=$('cli-archivo'), confirmar=$('cli-archivar-confirmar');
+    let esperado;
+    $('cli-archivar').onclick=()=>{
+      const db=Store.get();
+      const clientes=db.clientes.filter(c=>c.id!=='c1'&&!c.archivadoEn);
+      esperado={clientes:clientes.length,ventas:db.ventas.filter(v=>!v.archivadoEn).length};
+      const deuda=clientes.reduce((total,c)=>total+Number(c.deuda||0),0);
+      $('cli-archivar-detalle').textContent=`Se archivarán ${esperado.clientes} cliente(s) y ${esperado.ventas} venta(s) o compra(s) históricas.`+
+        (deuda>0?` Los clientes a archivar tienen $ ${deuda.toLocaleString('es-AR')} de deuda registrada.`:'');
+      archivo.showModal();
+    };
+    $('cli-archivar-cancelar').onclick=()=>archivo.close();
+    confirmar.onclick=async()=>{
+      confirmar.disabled=true;
+      try{
+        const resultado=await Store.archivarClientesEHistorial(esperado);
+        archivo.close();
+        $('cli-archivo-estado').textContent=`Archivados: ${resultado.clientes} cliente(s) y ${resultado.ventas} registro(s) de compra o venta.`;
+        render();Reportes.render();
+      }catch(error){alert(error.message);archivo.close();}
+      finally{confirmar.disabled=false;}
+    };
     $('prov-nuevo').onclick=()=>abrir('proveedores', null);
     $('e-guardar').onclick=async event=>{
       event.preventDefault();

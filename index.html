@@ -250,8 +250,21 @@
   <section id="mod-listas"><h2>Listas de precios</h2><label>Lista de precios<select id="precio-lista"><option value="mostrador">Mostrador</option></select></label><div id="listas-gestion"></div><div id="lista-precios-editor"></div></section>
   <section id="mod-clientes">
     <div class="row"><button id="cli-nuevo" class="primary">+ Nuevo cliente</button></div>
-    <table><thead><tr><th>Nombre</th><th>Referencia</th><th>Tel</th><th>Dirección</th><th>Cumpleaños</th><th>Lista de precios</th><th>Deuda</th><th>Historial / acciones</th></tr></thead>
+    <table><thead><tr><th>Nombre</th><th>Referencia</th><th>Tel</th><th>Dirección</th><th>Cumpleaños</th><th>Lista de precios</th><th>Deuda</th><th>Acciones</th></tr></thead>
     <tbody id="tabla-cli"></tbody></table>
+    <p id="cli-archivo-estado" class="hint" role="status"></p>
+    <details><summary>Archivo de clientes</summary>
+      <p class="hint">Archivá los clientes actuales y sus registros de compra y venta para empezar con una lista vacía.</p>
+      <button id="cli-archivar" type="button">Archivar clientes e historial</button>
+      <dialog id="cli-archivo" aria-labelledby="cli-archivo-titulo">
+        <h3 id="cli-archivo-titulo">Archivar clientes e historial</h3>
+        <p id="cli-archivar-detalle"></p>
+        <div class="row">
+          <button id="cli-archivar-cancelar" type="button">Cancelar</button>
+          <button id="cli-archivar-confirmar" type="button" class="primary">Confirmar archivo</button>
+        </div>
+      </dialog>
+    </details>
   </section>
 
   <section id="mod-cumple">
@@ -324,12 +337,11 @@
 <section id="mod-reportes">
   <h2>Reportes</h2>
   <div class="row rep-filtros">
-    <label>Tipo de informe<select id="rep-tipo"><option value="ventas">Ventas por período</option><option value="caja">Caja por período</option><option value="proveedores">Pedidos y pagos a proveedores</option><option value="stock">Stock actual</option><option value="clientes">Clientes · privado</option><option value="historial">Historial de compras</option><option value="precios">Lista de precios para compartir</option></select></label>
+    <label>Tipo de informe<select id="rep-tipo"><option value="ventas">Ventas por período</option><option value="caja">Caja por período</option><option value="proveedores">Pedidos y pagos a proveedores</option><option value="stock">Stock actual</option><option value="clientes">Clientes · privado</option><option value="precios">Lista de precios para compartir</option></select></label>
     <label data-rep-fechas>Desde<input id="rep-desde" type="date"></label>
     <label data-rep-fechas>Hasta (inclusive)<input id="rep-hasta" type="date"></label>
     <label data-rep-cliente>Cliente<select id="rep-cli"></select></label>
     <label id="rep-lista-wrap" hidden>Lista de precios<select id="rep-lista"></select></label>
-    <label id="rep-historicas-wrap"><span><input id="rep-historicas" type="checkbox"> Incluir compras históricas</span></label>
     <label id="rep-archivados-wrap" hidden><span><input id="rep-archivados" type="checkbox"> Incluir movimientos archivados</span></label>
     <button id="rep-ver" class="primary">Ver informe</button>
   </div>
@@ -338,17 +350,6 @@
   </div>
   <p class="hint">Se exporta únicamente el informe visible con los filtros elegidos. Las listas para compartir muestran sólo precios de venta.</p>
   <div id="rep-informe" aria-live="polite"></div>
-  <details><summary>Registrar una compra anterior</summary>
-    <p>Se guarda en el historial del cliente como compra histórica. No modifica caja, stock ni deuda.</p>
-    <form id="rep-anterior-form">
-      <div class="row rep-filtros"><label>Cliente<select id="rep-anterior-cli" required></select></label><label>Fecha de la compra<input id="rep-anterior-fecha" type="date" required></label></div>
-      <div class="row rep-filtros"><label>Producto<select id="rep-anterior-producto"></select></label><button id="rep-anterior-agregar" type="button">Agregar producto</button></div>
-      <div id="rep-anterior-lineas"></div>
-      <label>Notas<textarea id="rep-anterior-notas" rows="2"></textarea></label>
-      <button type="submit" class="primary">Guardar compra histórica</button>
-      <p id="rep-anterior-estado" role="status"></p>
-    </form>
-  </details>
   <details><summary>Últimas ventas operativas · remitos y anulaciones</summary><div id="ventas"></div></details>
 </section>
 
@@ -489,28 +490,28 @@
 </dialog>
 
 <script src="js/catalogo.js?v=44"></script>
-<script src="js/store.js?v=51"></script>
+<script src="js/store.js?v=52"></script>
 <script src="js/negocio-online.js?v=49"></script>
 <script src="js/pagos.js?v=44"></script>
 <script src="js/scan.js?v=44"></script>
-<script src="js/caja.js?v=48"></script>
+<script src="js/caja.js?v=49"></script>
 <script src="js/stock.js?v=54"></script>
 <script src="js/promociones.js?v=44"></script>
 <script src="js/respaldo-drive.js?v=44"></script>
-<script src="js/entidades.js?v=45"></script>
-<script src="js/cumple.js?v=44"></script>
+<script src="js/entidades.js?v=46"></script>
+<script src="js/cumple.js?v=45"></script>
 <script src="js/exportar-informe.js?v=44"></script>
 <script src="js/listas-precios.js?v=44"></script>
 <script src="js/operacion.js?v=44"></script>
 <script src="js/turnos.js?v=46"></script>
-<script src="js/reportes.js?v=47"></script>
+<script src="js/reportes.js?v=48"></script>
 <script src="js/uso.js?v=45"></script>
 <script src="js/remito-config.js?v=2"></script>
 <script src="js/app.js?v=47"></script>
 <script src="js/precios-online.js?v=44"></script>
 
 <script type="module" src="js/fotos.mjs?v=45"></script>
-<script type="module" src="js/remito.mjs?v=48"></script>
+<script type="module" src="js/remito.mjs?v=49"></script>
 <script type="module" src="js/comparar-proveedor.mjs?v=44"></script>
 <script type="module" src="js/importar-lista.mjs?v=44"></script>
 </body>
