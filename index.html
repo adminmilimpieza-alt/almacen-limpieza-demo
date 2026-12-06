@@ -94,6 +94,10 @@
         <button id="linkmp">Link de pago</button>
         <button id="t-print" title="Imprime el ticket actual o, si está vacío, la última venta registrada">Imprimir remito</button>
       </div>
+      <div id="cobro-confirmado" hidden>
+        <p id="cobro-confirmado-total" role="status"></p>
+        <button type="button" id="t-print-confirmado">Imprimir remito de esta venta</button>
+      </div>
       <div id="linkmp-out"></div>
       <details id="mp-panel">
         <summary>Cobros de Mercado Pago</summary>
@@ -330,7 +334,7 @@
       <p id="rep-anterior-estado" role="status"></p>
     </form>
   </details>
-  <details><summary>Últimas ventas operativas · anulación</summary><div id="ventas"></div></details>
+  <details><summary>Últimas ventas operativas · remitos y anulaciones</summary><div id="ventas"></div></details>
 </section>
 
   <section id="mod-respaldo">
@@ -470,11 +474,11 @@
 </dialog>
 
 <script src="js/catalogo.js?v=44"></script>
-<script src="js/store.js?v=49"></script>
-<script src="js/negocio-online.js?v=48"></script>
+<script src="js/store.js?v=50"></script>
+<script src="js/negocio-online.js?v=49"></script>
 <script src="js/pagos.js?v=44"></script>
 <script src="js/scan.js?v=44"></script>
-<script src="js/caja.js?v=46"></script>
+<script src="js/caja.js?v=47"></script>
 <script src="js/stock.js?v=54"></script>
 <script src="js/promociones.js?v=44"></script>
 <script src="js/respaldo-drive.js?v=44"></script>
@@ -484,14 +488,14 @@
 <script src="js/listas-precios.js?v=44"></script>
 <script src="js/operacion.js?v=44"></script>
 <script src="js/turnos.js?v=45"></script>
-<script src="js/reportes.js?v=45"></script>
+<script src="js/reportes.js?v=46"></script>
 <script src="js/uso.js?v=45"></script>
 <script src="js/remito-config.js?v=2"></script>
 <script src="js/app.js?v=47"></script>
 <script src="js/precios-online.js?v=44"></script>
 
 <script type="module" src="js/fotos.mjs?v=45"></script>
-<script type="module" src="js/remito.mjs?v=47"></script>
+<script type="module" src="js/remito.mjs?v=48"></script>
 <script type="module" src="js/comparar-proveedor.mjs?v=44"></script>
 <script type="module" src="js/importar-lista.mjs?v=44"></script>
 </body>

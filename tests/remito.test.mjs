@@ -69,6 +69,8 @@ test('una venta ya remitida se reimprime con su número',async()=>{
  const {store}=await storeLocal();
  const emitido=store.emitirRemito({ventaId:'v1',cliente:{nombre:'Ana'},items:[],subtotal:0,total:0});
  assert.deepEqual(store.remitoDeVenta('v1'),{id:emitido.id,numero:emitido.numero});
+ assert.deepEqual(store.emitirRemito({ventaId:'v1'}),emitido);
+ assert.equal(store.get().remito.proximo,2);
  assert.equal(store.remitoDeVenta('v2'),null);
 });
 
@@ -105,4 +107,16 @@ test('el worker comparte la numeración y rechaza remitos inválidos',async()=>{
  await assert.rejects(transactBusiness(env,op(dos.revision,'emitirRemito',[null])),{status:400});
  await assert.rejects(transactBusiness(env,op(dos.revision,'emitirRemito',[{cliente:{nombre:'X'},items:'no',subtotal:0,total:0}])),{status:400});
  await assert.rejects(transactBusiness(env,op(dos.revision,'configurarRemito',[{puntoVenta:'12x'}])),{status:400});
+});
+
+test('reimprimir por ID respeta la venta elegida aunque haya una más reciente y un carrito abierto',()=>{
+ const nueva={...db.ventas[0],id:'v2',items:[{nombre:'Compra nueva',cant:1,precio:300}],total:300};
+ const anterior={...db.ventas[0],subtotal:200,total:180,descuento:20,descuentoPorcentaje:10};
+ const datos={...db,ventas:[nueva,anterior]};
+ const r=remito.prepararRemito(datos,[{nombre:'Carrito nuevo',cant:1,precio:7}],'c1','efectivo',{ventaId:'v1'});
+ assert.equal(r.items[0].nombre,'Lavandina');
+ assert.equal(r.total,180);
+ assert.equal(r.descuento,20);
+ assert.throws(()=>remito.prepararRemito(datos,[],null,null,{ventaId:'no-existe'}),/venta/i);
+ assert.throws(()=>remito.prepararRemito({...datos,ventas:[{...anterior,anulada:true}]},[],null,null,{ventaId:'v1'}),/venta/i);
 });

@@ -6,7 +6,7 @@ const Caja = (() => {
   let carrito = []; // {id,nombre,precio,cant,pres}
   const $ = id => document.getElementById(id);
   let ticketBloqueado=false;
-  let clienteAnterior='';
+  let clienteAnterior='', ultimaVentaCobrada=null;
   let catalogoTipo='productos', movPagina=0;
   const es5=p=>{if(!['Líquidos 1L','Líquidos 5L','Pileta'].includes(p?.categoria))return false;const text=String(p.presentacion||p.nombre||'').trim();return /(?:^|\s)5\s*(?:l|lt|lts|litro|litros)\b/i.test(text)&&!/(?:^|\s)10\s*(?:l|lt|lts|litro|litros)\b/i.test(text);};
   const incluir=p=>!es5(p)||p.incluirEnvaseDefecto!==false;
@@ -187,6 +187,19 @@ const Caja = (() => {
     const vars = variantes(it.codigo).filter(v=>v.id!==it.id);
     return vars.find(v=>v.categoria===destino) || vars[0] || null;
   }
+  function renderRemitos(){
+    const ventas=Store.get().ventas||[];
+    const imprimible=v=>!v.historica&&!v.anulada&&v.items?.length;
+    const boton=$('t-print');
+    boton.textContent=carrito.length?'Imprimir remito':'Imprimir último remito';
+    boton.disabled=!carrito.length&&!ventas.some(imprimible);
+    const venta=ultimaVentaCobrada&&ventas.find(v=>v.id===ultimaVentaCobrada.id&&imprimible(v));
+    const aviso=$('cobro-confirmado');
+    if(aviso){
+      aviso.hidden=!venta;
+      $('cobro-confirmado-total').textContent=venta?'Venta cobrada por $'+Number(venta.total).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}):'';
+    }
+  }
   function renderCarrito(){
     const box = $('carrito'); box.innerHTML='';
     if(!carrito.length){ box.innerHTML='<tr class="vacio"><td colspan="4" class="hint">Sin líneas. Escaneá el primer producto.</td></tr>'; }
@@ -230,6 +243,7 @@ const Caja = (() => {
     if($('bonificacion-detalle')){ $('bonificacion-detalle').hidden=false; $('bonificacion-detalle').textContent='Subtotal: $'+importes.subtotal.toLocaleString('es-AR')+' · Bonificación: −$'+importes.descuento.toLocaleString('es-AR'); }
     const n = carrito.reduce((a,i)=>a+i.cant,0);
     $('nitems').textContent = n + (n===1?' ítem':' ítems');
+    renderRemitos();
     const sc = box.closest('.ticket-scroll'); if(sc) sc.scrollTop = sc.scrollHeight;
   }
   function esCumpleHoy(nac){
@@ -317,6 +331,10 @@ const Caja = (() => {
       if(typeof Remito==='undefined'){alert('La impresión está cargando. Volvé a intentarlo en un momento.');return;}
       Remito.imprimir(Store.get(),carrito,$('f-cliente').value,$('pago').value,opcionesCobro());
     };
+    $('t-print-confirmado').onclick=()=>{
+      if(typeof Remito==='undefined'){alert('La impresión está cargando. Volvé a intentarlo en un momento.');return;}
+      if(ultimaVentaCobrada)Remito.imprimirVenta(Store.get(),ultimaVentaCobrada.id);
+    };
     $('pago').onchange=()=>{const check=$('bonificacion');if(check){check.disabled=!['efectivo','banco'].includes($('pago').value);if(check.disabled)check.checked=false;}renderCarrito();};
     if($('bonificacion'))$('bonificacion').onchange=renderCarrito;
     ['productos','promos'].forEach(tipo=>{const tab=$('tab-'+tipo);if(tab)tab.onclick=()=>{catalogoTipo=tipo;['productos','promos'].forEach(t=>$('tab-'+t).setAttribute('aria-selected',String(t===tipo)));renderCatalogo(scan.value);};});
@@ -327,9 +345,10 @@ const Caja = (() => {
       if(revisados.some((i,n)=>Math.abs(i.precio-carrito[n].precio)>.005)){carrito=revisados;renderCarrito();alert('Cambiaron los precios. Revisá el ticket actualizado antes de cobrar.');return;}
       const items=carrito.map(i=>({...i})); button.disabled=true;bloquearTicket(true);
       try{
-        const total = await Store.cobrar(items, $('pago').value, $('f-cliente').value,opcionesCobro());
-        alert('Venta cobrada: $'+total);
-        confirmarRecuperacion(items); scan.focus();
+        const venta = await Store.cobrar(items, $('pago').value, $('f-cliente').value,{...opcionesCobro(),devolverVenta:true});
+        confirmarRecuperacion(items,venta);
+        if(!venta?.id)alert('Venta cobrada: $'+venta);
+        scan.focus();
         Stock.render(); renderMovimientos(); Reportes.render();
       }catch(e){ alert(e.message); }
       finally{button.disabled=false;if(typeof OnlineBusiness==='undefined'||!OnlineBusiness.hasPending())bloquearTicket(false);}
@@ -362,7 +381,8 @@ const Caja = (() => {
       finally{controls.forEach((el,i)=>el.disabled=previous[i]);btn.disabled=false;btn.textContent='Generar link de pago';bloquearTicket(false);}
     };
   }
-  function confirmarRecuperacion(items){
+  function confirmarRecuperacion(items,venta){
+    if(venta?.id){ultimaVentaCobrada=venta;renderRemitos();}
     if(JSON.stringify(carrito)!==JSON.stringify(items)) return false;
     carrito=[]; if($('bonificacion'))$('bonificacion').checked=false;renderCarrito(); return true;
   }

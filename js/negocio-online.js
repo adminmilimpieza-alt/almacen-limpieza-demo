@@ -75,7 +75,7 @@ const OnlineBusiness=(()=>{
  async function recover(){
   const payload=pending();if(!payload)return false;
   status('Verificando una operación pendiente de confirmar…');
-  try{await send(payload);if(payload.op==='cobrar'&&typeof Caja!=='undefined')Caja.confirmarRecuperacion(payload.args[0]);if(typeof Caja!=='undefined')Caja.bloquearTicket(false);status('La operación pendiente se confirmó online. Revisá los datos antes de volver a operar.');return true;}
+  try{const data=await send(payload);if(payload.op==='cobrar'&&typeof Caja!=='undefined')Caja.confirmarRecuperacion(payload.args[0],data.result);if(typeof Caja!=='undefined')Caja.bloquearTicket(false);status('La operación pendiente se confirmó online. Revisá los datos antes de volver a operar.');return true;}
   catch(e){if(e.status===409||e.status===400){sessionStorage.removeItem(PENDING);cache(await request('/api/business'));if(typeof Caja!=='undefined')Caja.bloquearTicket(false);status('La operación pendiente no se guardó. Revisá los datos y volvé a intentarlo.');return true;}throw e;}
  }
  async function refresh(force=false){

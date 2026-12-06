@@ -96,7 +96,7 @@ function validateOperation(op,args,state){
  }
  if(op==='anularVenta'){const sale=state.ventas.find(v=>v.id===args[0]);if(sale?.pago==='cuenta'&&(state.clientes.find(c=>c.id===sale.clienteId)?.deuda||0)<sale.total)throw fail('La cuenta ya tiene pagos aplicados. Revisá la deuda antes de anular esta venta.');}
  if(op==='cobrar'&&args[3]==null)throw fail('Actualizá la página antes de cobrar: ahora la bonificación se elige en cada venta.',409);
- if(op==='cobrar'&&(args[3]!=null&&(typeof args[3]!=='object'||Array.isArray(args[3])||Object.keys(args[3]).some(k=>k!=='bonificacion')||args[3].bonificacion!=null&&typeof args[3].bonificacion!=='boolean')))throw fail('Bonificación inválida.');
+ if(op==='cobrar'&&(args[3]!=null&&(typeof args[3]!=='object'||Array.isArray(args[3])||Object.keys(args[3]).some(k=>!['bonificacion','devolverVenta'].includes(k))||args[3].devolverVenta!=null&&typeof args[3].devolverVenta!=='boolean'||args[3].bonificacion!=null&&typeof args[3].bonificacion!=='boolean')))throw fail('Bonificación inválida.');
  if(op==='cobrar'){items(args[0],state,true,args[2]||'c1');if(!['efectivo','banco','mercadopago','cuenta'].includes(args[1])||!state.clientes.some(c=>c.id===(args[2]||'c1')))throw fail('Pago o cliente inválido.');}
  if(op==='guardarPromocion'&&(!args[0]||args[0].id&&!validId(args[0].id)))throw fail('Promoción inválida.');
  if(op==='configurarRespaldoDrive'&&(!args[0]||typeof args[0].email!=='string'))throw fail('Correo de respaldo requerido.');

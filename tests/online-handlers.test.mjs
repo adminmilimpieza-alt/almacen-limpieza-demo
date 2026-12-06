@@ -93,3 +93,21 @@ test('bidón accesorio 5L no ofrece quitar envase ni interrumpe las pestañas',(
  assert.equal(typeof f.get('tab-promos').onclick,'function');f.get('tab-promos').onclick();assert.equal(typeof f.get('tab-productos').onclick,'function');f.get('tab-productos').onclick();
  const accessory=f.get('catalogo').children.at(-1);assert.equal(accessory.className,'prod-card');
 });
+
+test('cobrar deja a mano el remito exacto aunque otro equipo cobre después',async()=>{
+  const f=cajaFixture((items,pago,cliente,opciones)=>{
+    assert.equal(opciones.devolverVenta,true);
+    f.db.ventas=[{id:'esta-venta',total:50,items}];
+    return {id:'esta-venta',total:50};
+  });
+  let impreso;
+  f.ctx.Remito={imprimirVenta:(_,id)=>{impreso=id;}};
+
+  await f.get('cobrar').onclick();
+  assert.equal(f.get('total').textContent,'0,00');
+  assert.equal(f.get('cobro-confirmado').hidden,false);
+  f.db.ventas.unshift({...f.db.ventas[0],id:'venta-otro-equipo'});
+  f.ctx.caja.refresh();
+  f.get('t-print-confirmado').onclick();
+  assert.equal(impreso,'esta-venta');
+});

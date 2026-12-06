@@ -648,6 +648,10 @@ function crearStore(localStorage, catalogoInput){
     // así que dos equipos nunca obtienen el mismo número.
     emitirRemito(doc){
       const db=load();
+      if(doc?.ventaId){
+        const emitido=db.remitos.find(r=>r.ventaId===doc.ventaId&&!r.anulado);
+        if(emitido)return {id:emitido.id,numero:emitido.numero};
+      }
       const cfg=db.remito||{puntoVenta:'0001',proximo:1,empresa:{}};
       const secuencia=Math.max(1,Math.floor(Number(cfg.proximo)||1));
       const puntoVenta=cfg.puntoVenta||'0001';
@@ -725,7 +729,7 @@ function crearStore(localStorage, catalogoInput){
       } else {
         db.movimientos.unshift({id:newId('m'), fecha:v.fecha, tipo:'ingreso', medio:pago, concepto:'Venta', monto:total, conciliado:false, turnoId:turno.id, ventaId:vid});
       }
-      save(db); return total;
+      save(db); return options.devolverVenta===true?{id:vid,total}:total;
     },
     // Solo se llama después de verificar el pago con el backend.
     registrarPagoMP(order){

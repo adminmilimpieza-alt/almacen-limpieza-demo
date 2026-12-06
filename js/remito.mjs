@@ -4,8 +4,13 @@
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=value=>Number(value).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});
 export function prepararRemito(db,carrito=[],clienteId,pago,options={}){
- const venta=carrito.length?null:db.ventas?.find(v=>!v.historica&&!v.anulada);
- const source=carrito.length?carrito:venta?.items;
+ const ventas=db.ventas||[];
+ const imprimible=v=>!v.historica&&!v.anulada&&v.items?.length;
+ const venta=options.ventaId
+  ? ventas.find(v=>v.id===options.ventaId&&imprimible(v))
+  : carrito.length?null:ventas.find(imprimible);
+ if(options.ventaId&&!venta)throw new Error('La venta seleccionada ya no está disponible para imprimir.');
+ const source=venta?.items||carrito;
  if(!source?.length)throw new Error('Armá un ticket o registrá una venta antes de imprimir el remito.');
  const items=source.map(i=>({...i}));
  if(items.some(i=>!Number.isFinite(Number(i.precio))||Number(i.precio)<0||!Number.isFinite(Number(i.cant))||Number(i.cant)<=0))throw new Error('El ticket tiene cantidades o precios inválidos.');
@@ -128,4 +133,4 @@ async function imprimir(db,carrito,clienteId,pago,options={}){
   window.print();
  }catch(error){cleanup();printing=false;alert('No se pudo imprimir el remito. '+error.message);}
 }
-globalThis.Remito={imprimir};
+globalThis.Remito={imprimir,imprimirVenta:(db,ventaId)=>imprimir(db,[],null,null,{ventaId})};
