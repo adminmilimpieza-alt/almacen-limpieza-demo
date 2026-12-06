@@ -289,7 +289,21 @@
 
   <section id="mod-turno">
     <p class="hint">La apertura y el cierre se realizan desde Caja.</p>
+    <p id="periodo-caja-estado" class="hint" role="status"></p>
     <div id="turnos-hist"></div>
+    <details id="turnos-archivo" hidden><summary>Turnos archivados</summary><div id="turnos-archivados"></div></details>
+    <details><summary>Período de caja</summary>
+      <p class="hint">Archivá los turnos y movimientos del período actual para que la próxima apertura empiece en $0.</p>
+      <button id="periodo-caja-nuevo" type="button">Iniciar período nuevo</button>
+      <dialog id="periodo-caja-dialogo" aria-labelledby="periodo-caja-titulo">
+        <h3 id="periodo-caja-titulo">Iniciar período nuevo</h3>
+        <p id="periodo-caja-detalle"></p>
+        <div class="row">
+          <button id="periodo-caja-cancelar" type="button">Cancelar</button>
+          <button id="periodo-caja-confirmar" type="button" class="primary">Archivar e iniciar período</button>
+        </div>
+      </dialog>
+    </details>
   </section>
 
   <section id="mod-mov">
@@ -303,7 +317,7 @@
     </div>
     <button id="m-agregar">Agregar movimiento</button>
     <p class="hint">Tildar = conciliado con Mercado Pago / Banco.</p>
-    <div class="row mov-filtros"><label>Desde<input type="date" id="mov-desde"></label><label>Hasta<input type="date" id="mov-hasta"></label><label>Tipo<select id="mov-tipo"><option value="">Todos</option><option value="ingreso">Ingresos</option><option value="egreso">Egresos</option><option value="retiro-socio">Retiro de socio</option></select></label><label>Medio<select id="mov-medio"><option value="">Todos</option><option value="efectivo">Efectivo</option><option value="mercadopago">Mercado Pago</option><option value="banco">Banco / Transferencia</option></select></label><label>Concepto<input type="search" id="mov-concepto"></label></div><div id="mov-totales" role="status"></div>
+    <div class="row mov-filtros"><label>Desde<input type="date" id="mov-desde"></label><label>Hasta<input type="date" id="mov-hasta"></label><label>Tipo<select id="mov-tipo"><option value="">Todos</option><option value="ingreso">Ingresos</option><option value="egreso">Egresos</option><option value="retiro-socio">Retiro de socio</option></select></label><label>Medio<select id="mov-medio"><option value="">Todos</option><option value="efectivo">Efectivo</option><option value="mercadopago">Mercado Pago</option><option value="banco">Banco / Transferencia</option></select></label><label>Concepto<input type="search" id="mov-concepto"></label></div><label class="chk"><input id="mov-archivados" type="checkbox"> Incluir movimientos archivados</label><div id="mov-totales" role="status"></div>
     <div id="movimientos"></div><div class="row"><button id="mov-prev">Anterior</button><span id="mov-pagina"></span><button id="mov-next">Siguiente</button></div>
   </section>
 
@@ -316,6 +330,7 @@
     <label data-rep-cliente>Cliente<select id="rep-cli"></select></label>
     <label id="rep-lista-wrap" hidden>Lista de precios<select id="rep-lista"></select></label>
     <label id="rep-historicas-wrap"><span><input id="rep-historicas" type="checkbox"> Incluir compras históricas</span></label>
+    <label id="rep-archivados-wrap" hidden><span><input id="rep-archivados" type="checkbox"> Incluir movimientos archivados</span></label>
     <button id="rep-ver" class="primary">Ver informe</button>
   </div>
   <div class="row" aria-label="Exportar el informe visible">
@@ -474,11 +489,11 @@
 </dialog>
 
 <script src="js/catalogo.js?v=44"></script>
-<script src="js/store.js?v=50"></script>
+<script src="js/store.js?v=51"></script>
 <script src="js/negocio-online.js?v=49"></script>
 <script src="js/pagos.js?v=44"></script>
 <script src="js/scan.js?v=44"></script>
-<script src="js/caja.js?v=47"></script>
+<script src="js/caja.js?v=48"></script>
 <script src="js/stock.js?v=54"></script>
 <script src="js/promociones.js?v=44"></script>
 <script src="js/respaldo-drive.js?v=44"></script>
@@ -487,8 +502,8 @@
 <script src="js/exportar-informe.js?v=44"></script>
 <script src="js/listas-precios.js?v=44"></script>
 <script src="js/operacion.js?v=44"></script>
-<script src="js/turnos.js?v=45"></script>
-<script src="js/reportes.js?v=46"></script>
+<script src="js/turnos.js?v=46"></script>
+<script src="js/reportes.js?v=47"></script>
 <script src="js/uso.js?v=45"></script>
 <script src="js/remito-config.js?v=2"></script>
 <script src="js/app.js?v=47"></script>

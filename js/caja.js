@@ -264,7 +264,7 @@ const Caja = (() => {
   function renderMovimientos(){
     const value=id=>$(id)?.value||'';
     const fecha=m=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Argentina/Cordoba'}).format(new Date(m.fecha));
-    const list=Store.get().movimientos.filter(m=>(!value('mov-desde')||fecha(m)>=value('mov-desde'))&&(!value('mov-hasta')||fecha(m)<=value('mov-hasta'))&&(!value('mov-tipo')||(value('mov-tipo')==='retiro-socio'?m.categoria==='retiro-socio':m.tipo===value('mov-tipo')))&&(!value('mov-medio')||m.medio===value('mov-medio'))&&norm(m.concepto).includes(norm(value('mov-concepto'))));
+    const list=Store.get().movimientos.filter(m=>(!m.archivadoEn||$('mov-archivados')?.checked)&&(!value('mov-desde')||fecha(m)>=value('mov-desde'))&&(!value('mov-hasta')||fecha(m)<=value('mov-hasta'))&&(!value('mov-tipo')||(value('mov-tipo')==='retiro-socio'?m.categoria==='retiro-socio':m.tipo===value('mov-tipo')))&&(!value('mov-medio')||m.medio===value('mov-medio'))&&norm(m.concepto).includes(norm(value('mov-concepto'))));
     const ingresos=list.filter(m=>m.tipo==='ingreso').reduce((n,m)=>n+Number(m.monto),0),egresos=list.filter(m=>m.tipo==='egreso').reduce((n,m)=>n+Number(m.monto),0);
     if($('mov-totales'))$('mov-totales').textContent=`Ingresos: $${ingresos.toLocaleString('es-AR')} · Egresos: $${egresos.toLocaleString('es-AR')} · Saldo neto: $${(ingresos-egresos).toLocaleString('es-AR')}`;
     const pages=Math.max(1,Math.ceil(list.length/30));movPagina=Math.min(movPagina,pages-1);
@@ -272,8 +272,8 @@ const Caja = (() => {
     if(!list.length)box.textContent='Sin movimientos para estos filtros.';
     list.slice(movPagina*30,(movPagina+1)*30).forEach(m=>{
       const row=document.createElement('div');row.className='venta movimiento '+m.tipo;
-      const check=document.createElement('input');check.type='checkbox';check.checked=!!m.conciliado;check.title='Conciliado MP/Banco';check.onchange=async()=>{try{await Store.conciliar(m.id,check.checked);Reportes.render();}catch(e){check.checked=!!m.conciliado;alert(e.message);}};
-      const text=document.createElement('span');text.textContent=` ${m.tipo==='ingreso'?'+':'−'}$${Number(m.monto).toLocaleString('es-AR')} · ${m.categoria==='retiro-socio'?'Retiro de socio':m.tipo} · ${m.medio} · ${m.concepto} · ${new Date(m.fecha).toLocaleString('es-AR',{timeZone:'America/Argentina/Cordoba'})}`;row.append(check,text);box.appendChild(row);
+      const check=document.createElement('input');check.type='checkbox';check.checked=!!m.conciliado;check.disabled=!!m.archivadoEn;check.title='Conciliado MP/Banco';check.onchange=async()=>{try{await Store.conciliar(m.id,check.checked);Reportes.render();}catch(e){check.checked=!!m.conciliado;alert(e.message);}};
+      const text=document.createElement('span');text.textContent=` ${m.tipo==='ingreso'?'+':'−'}$${Number(m.monto).toLocaleString('es-AR')} · ${m.categoria==='retiro-socio'?'Retiro de socio':m.tipo} · ${m.medio} · ${m.concepto}${m.archivadoEn?' · Archivado':''} · ${new Date(m.fecha).toLocaleString('es-AR',{timeZone:'America/Argentina/Cordoba'})}`;row.append(check,text);box.appendChild(row);
     });
     if($('mov-pagina'))$('mov-pagina').textContent=`Página ${movPagina+1} de ${pages} · ${list.length} movimientos`;
     if($('mov-prev'))$('mov-prev').disabled=movPagina===0;if($('mov-next'))$('mov-next').disabled=movPagina>=pages-1;
@@ -297,7 +297,7 @@ const Caja = (() => {
     return true;
   }
   function init(){
-    ['mov-desde','mov-hasta','mov-tipo','mov-medio','mov-concepto'].forEach(id=>{if($(id))$(id).oninput=()=>{movPagina=0;renderMovimientos();};});
+    ['mov-desde','mov-hasta','mov-tipo','mov-medio','mov-concepto','mov-archivados'].forEach(id=>{if($(id))$(id).oninput=()=>{movPagina=0;renderMovimientos();};});
     if($('mov-prev'))$('mov-prev').onclick=()=>{movPagina--;renderMovimientos();};if($('mov-next'))$('mov-next').onclick=()=>{movPagina++;renderMovimientos();};
     renderCarrito(); renderClientes(); renderMovimientos(); renderCatalogo('');
     const scan = $('scan');

@@ -674,7 +674,24 @@ function crearStore(localStorage, catalogoInput){
       return p;
     },
     turnoAbierto(){ return load().turnos.find(t=>t.estado==='abierto')||null; },
-    ultimoCerrado(){ return load().turnos.find(t=>t.estado==='cerrado')||null; },
+    ultimoCerrado(){ return load().turnos.find(t=>t.estado==='cerrado'&&!t.archivadoEn)||null; },
+    iniciarPeriodoCaja(esperado){
+      const db=load();
+      const turnos=db.turnos.filter(t=>!t.archivadoEn);
+      const movimientos=db.movimientos.filter(m=>!m.archivadoEn);
+      if(turnos.length!==esperado?.turnos||movimientos.length!==esperado?.movimientos){
+        throw new Error('Cambiaron los datos de caja. Actualizá y revisá antes de archivar.');
+      }
+      if(!turnos.length&&!movimientos.length)throw new Error('La caja ya está lista para un nuevo período.');
+      const archivadoEn=new Date().toISOString();
+      for(const t of turnos){
+        t.archivadoEn=archivadoEn;
+        if(t.estado==='abierto')t.estado='archivado';
+      }
+      for(const m of movimientos)m.archivadoEn=archivadoEn;
+      save(db);
+      return esperado;
+    },
     abrirTurno(saldo){
       const db=load();
       if(db.turnos.some(t=>t.estado==='abierto')) throw new Error('Ya hay una caja abierta');
@@ -826,7 +843,7 @@ function crearStore(localStorage, catalogoInput){
 // Browser and Worker use the same business rules. Only the storage adapter differs.
 globalThis.MiLimpiezaStoreFactory=crearStore;
 const LocalStore=crearStore(globalThis.localStorage,typeof CATALOGO!=='undefined'?CATALOGO:undefined);
-const onlineMutations=new Set(['guardarProductoEdicion','eliminar','toggleActivo','actualizarPrecios','aplicarMargen','renombrarRubro','editarPrecio','asignarProveedor','abrirTurno','cerrarTurno','cobrar','anularVenta','cobrarDeuda','addMovimiento','conciliar','upsertEntidad','delEntidad','upsertPedido','recibirPedido','delPedido','editarPrecioLista','guardarListaPrecios','eliminarListaPrecios','restablecerPrecioLista','aplicarComparacionCostos','registrarCompraHistorica','aplicarMargenLista','importarCatalogo','configurarEnvases','guardarPromocion','eliminarPromocion','configurarRespaldoDrive','emitirRemito','configurarRemito']);
+const onlineMutations=new Set(['guardarProductoEdicion','eliminar','toggleActivo','actualizarPrecios','aplicarMargen','renombrarRubro','editarPrecio','asignarProveedor','abrirTurno','cerrarTurno','iniciarPeriodoCaja','cobrar','anularVenta','cobrarDeuda','addMovimiento','conciliar','upsertEntidad','delEntidad','upsertPedido','recibirPedido','delPedido','editarPrecioLista','guardarListaPrecios','eliminarListaPrecios','restablecerPrecioLista','aplicarComparacionCostos','registrarCompraHistorica','aplicarMargenLista','importarCatalogo','configurarEnvases','guardarPromocion','eliminarPromocion','configurarRespaldoDrive','emitirRemito','configurarRemito']);
 const Store=new Proxy(LocalStore,{get(target,key){
   const online=globalThis.OnlineBusiness;
   if(online?.activo){

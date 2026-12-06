@@ -62,13 +62,44 @@ const Turnos = (() => {
       };
     }
     const db = Store.get();
-    const hist = $('turnos-hist');
-    hist.innerHTML = '<h3>Historial de cajas</h3>' + (db.turnos.length ? db.turnos.slice(0,20).map(t=>{
-      const tot = t.diferencia ? (t.diferencia.efectivo.diferencia+t.diferencia.mercadopago.diferencia+t.diferencia.banco.diferencia) : null;
-      return `<div class="venta"><b>${fh(t.apertura)}</b> → ${t.estado==='abierto' ? '<span class="tag ok">abierta</span>' : 'cerrada '+fh(t.cierre)} · inicial ${fmt(t.saldo_inicial)}` +
-        (tot===null?'':` · dif. total <b>${tot}</b>`) + '</div>';
-    }).join('') : '<p class="hint">Todavía no hay turnos.</p>');
+    const vigentes=db.turnos.filter(t=>!t.archivadoEn);
+    const archivados=db.turnos.filter(t=>t.archivadoEn);
+    const hist=$('turnos-hist');
+    hist.innerHTML='<h3>Turnos del período actual</h3>'+(vigentes.length?vigentes.slice(0,20).map(filaTurno).join(''):'<p class="hint">Todavía no hay turnos en este período.</p>');
+    $('turnos-archivo').hidden=!archivados.length;
+    $('turnos-archivados').innerHTML=archivados.map(filaTurno).join('');
+    $('periodo-caja-nuevo').disabled=!vigentes.length&&!db.movimientos.some(m=>!m.archivadoEn);
   }
-  function init(){ render(); }
+  function filaTurno(t){
+    const tot=t.diferencia?Object.values(t.diferencia).reduce((s,m)=>s+m.diferencia,0):null;
+    const estado=t.estado==='abierto'?'<span class="tag ok">abierta</span>'
+      :t.estado==='archivado'?'archivada '+fh(t.archivadoEn):'cerrada '+fh(t.cierre);
+    return `<div class="venta"><b>${fh(t.apertura)}</b> → ${estado} · inicial ${fmt(t.saldo_inicial)}`+
+      (tot===null?'':` · dif. total <b>${tot}</b>`)+'</div>';
+  }
+  function init(){
+    const dialogo=$('periodo-caja-dialogo'), confirmar=$('periodo-caja-confirmar');
+    let esperado;
+    $('periodo-caja-nuevo').onclick=()=>{
+      const db=Store.get();
+      esperado={turnos:db.turnos.filter(t=>!t.archivadoEn).length,movimientos:db.movimientos.filter(m=>!m.archivadoEn).length};
+      $('periodo-caja-detalle').textContent=`Se archivarán ${esperado.turnos} turno(s) y ${esperado.movimientos} movimiento(s). La próxima apertura tendrá saldo inicial sugerido de $0.`;
+      dialogo.showModal();
+    };
+    $('periodo-caja-cancelar').onclick=()=>dialogo.close();
+    confirmar.onclick=async()=>{
+      confirmar.disabled=true;
+      try{
+        const archivado=await Store.iniciarPeriodoCaja(esperado);
+        $('mov-archivados').checked=false;
+        $('rep-archivados').checked=false;
+        dialogo.close();
+        $('periodo-caja-estado').textContent=`Período iniciado. Se archivaron ${archivado.turnos} turno(s) y ${archivado.movimientos} movimiento(s).`;
+        render(); Caja.refresh(); Reportes.render();
+      }catch(error){alert(error.message);dialogo.close();}
+      finally{confirmar.disabled=false;}
+    };
+    render();
+  }
   return {init, render, status};
 })();

@@ -1,10 +1,10 @@
 // Todos los formatos comparten la misma instantánea del informe visible.
 const Reportes = (() => {
   const $=id=>document.getElementById(id);
-  const datos=import('./reportes-datos.mjs?v=2');
+  const datos=import('./reportes-datos.mjs?v=3');
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let actual=null;
-  const opts=()=>({tipo:$('rep-tipo')?.value||'ventas',desde:$('rep-desde')?.value||'',hasta:$('rep-hasta')?.value||'',clienteId:$('rep-cli')?.value||'',listaId:$('rep-lista')?.value||'',incluirHistoricas:$('rep-historicas')?.checked||false});
+  const opts=()=>({tipo:$('rep-tipo')?.value||'ventas',desde:$('rep-desde')?.value||'',hasta:$('rep-hasta')?.value||'',clienteId:$('rep-cli')?.value||'',listaId:$('rep-lista')?.value||'',incluirHistoricas:$('rep-historicas')?.checked||false,incluirArchivados:$('rep-archivados')?.checked||false});
   function tabla(columnas,filas) {
     return `<div class="rep-tabla"><table><thead><tr>${columnas.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${filas.map(f=>`<tr>${f.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   }
@@ -38,6 +38,7 @@ const Reportes = (() => {
     document.querySelectorAll('[data-rep-fechas]').forEach(el=>el.hidden=!['ventas','historial','caja','proveedores'].includes(tipo));
     document.querySelectorAll('[data-rep-cliente]').forEach(el=>el.hidden=!['ventas','historial','clientes','precios'].includes(tipo));
     if($('rep-lista-wrap'))$('rep-lista-wrap').hidden=tipo!=='precios';
+    if($('rep-archivados-wrap'))$('rep-archivados-wrap').hidden=tipo!=='caja';
     if($('rep-historicas-wrap'))$('rep-historicas-wrap').hidden=tipo!=='ventas';
   }
   async function render() {
@@ -88,7 +89,7 @@ const Reportes = (() => {
   async function init() {
     if(!$('rep-tipo')){renderVentas();return;}
     $('rep-ver').onclick=ver;
-    ['rep-tipo','rep-desde','rep-hasta','rep-cli','rep-lista','rep-historicas'].forEach(id=>$(id).addEventListener('change',async()=>{
+    ['rep-tipo','rep-desde','rep-hasta','rep-cli','rep-lista','rep-historicas','rep-archivados'].forEach(id=>$(id).addEventListener('change',async()=>{
       if(id==='rep-cli'){$('rep-lista').value=Store.get().clientes.find(c=>c.id===$('rep-cli').value)?.listaPrecioId||'mostrador';}
       filtros(); await ver();
     }));

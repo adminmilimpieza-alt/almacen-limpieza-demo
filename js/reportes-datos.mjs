@@ -34,7 +34,7 @@ export function crearInforme(db,op={}) {
   } else if(tipo==='clientes') {
     Object.assign(informe,{titulo:'Clientes · uso interno',subtitulo:'Contiene datos privados y deuda actual',columnas:['Cliente','Teléfono','Dirección','Referencia','Rol','Lista asignada','Deuda actual'],filas:clientes.filter(c=>!op.clienteId||c.id===op.clienteId).map(c=>[c.nombre,c.tel||'',c.extra||c.direccion||'',c.ref||'',c.rol||'—',listas(db).find(l=>l.id===(c.listaPrecioId||'mostrador'))?.nombre||'Mostrador',numero(c.deuda)])});
   } else if(tipo==='caja') {
-    const movimientos=(db.movimientos||[]).filter(m=>!m.anulado&&enRango(m.fecha,op.desde,op.hasta)).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
+    const movimientos=(db.movimientos||[]).filter(m=>!m.anulado&&(!m.archivadoEn||op.incluirArchivados)&&enRango(m.fecha,op.desde,op.hasta)).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
     const ingreso=movimientos.filter(m=>m.tipo==='ingreso').reduce((s,m)=>s+numero(m.monto),0);
     const egreso=movimientos.filter(m=>m.tipo==='egreso').reduce((s,m)=>s+numero(m.monto),0);
     Object.assign(informe,{titulo:'Caja por período',subtitulo:periodo,columnas:['Fecha','Tipo','Medio','Concepto','Ingreso','Egreso'],filas:movimientos.map(m=>[fechaArgentina(m.fecha),m.tipo,m.medio||'',m.concepto||'',m.tipo==='ingreso'?numero(m.monto):'',m.tipo==='egreso'?numero(m.monto):'']),resumen:[`Ingresos: $${ingreso.toFixed(2)} · Egresos: $${egreso.toFixed(2)} · Neto: $${(ingreso-egreso).toFixed(2)}`]});

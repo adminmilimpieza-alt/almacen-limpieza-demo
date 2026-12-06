@@ -147,3 +147,27 @@ test('adicionales compartidos: precio, comprobación de link, venta y anulación
  await assert.rejects(run('cobrar',[[{...line,precio:500}],'banco','c1']),{status:400});await run('cobrar',[[line],'banco','c1']);assert.equal(s.state.productos.find(p=>p.id==='extra-test').stock,1);assert.equal(s.state.ventas[0].total,1200);
  const sale=s.state.ventas[0];await run('anularVenta',[sale.id]);assert.equal(s.state.productos.find(p=>p.id==='extra-test').stock,3);
 });
+
+test('iniciar un período archiva la caja sin romper ventas, remitos ni stock',async()=>{
+ const env={DB:db(),ADMIN_PASSWORD:password};
+ let current=await (await read(env)).json();
+ const run=async(name,args)=>current=await transactBusiness(env,op(current.revision,name,args));
+ await run('abrirTurno',[100]);
+ const producto=current.state.productos[0];
+ await run('cobrar',[[{id:producto.id,nombre:producto.nombre,cant:1,precio:producto.precio}],'efectivo','c1']);
+ const venta=current.state.ventas[0];
+ await run('emitirRemito',[{ventaId:venta.id,cliente:{nombre:'Mostrador'},items:venta.items,subtotal:venta.total,total:venta.total}]);
+ const antes=current.state;
+ await assert.rejects(run('iniciarPeriodoCaja',[{turnos:1,movimientos:0}]),/cambiaron/i);
+ await run('iniciarPeriodoCaja',[{turnos:1,movimientos:1}]);
+ assert.equal(current.state.turnos.find(t=>t.id===venta.turnoId).estado,'archivado');
+ assert.ok(current.state.movimientos[0].archivadoEn);
+ assert.deepEqual(current.state.ventas,antes.ventas);
+ assert.deepEqual(current.state.remitos,antes.remitos);
+ assert.deepEqual(current.state.productos,antes.productos);
+
+ await run('abrirTurno',[0]);
+ const nuevo=current.state.turnos.find(t=>t.estado==='abierto');
+ await run('addMovimiento',[{tipo:'ingreso',medio:'efectivo',concepto:'Período nuevo',monto:25}]);
+ assert.deepEqual(current.state.movimientos.filter(m=>!m.archivadoEn).map(m=>m.turnoId),[nuevo.id]);
+});
