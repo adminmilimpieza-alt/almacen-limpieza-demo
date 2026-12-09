@@ -69,7 +69,7 @@ export function htmlRemito(remito,capacidad=16,cfg={},numero=''){
    :`<div><span>Subtotal de esta hoja</span><strong>$ ${money(pagina.subtotal)}</strong></div><p>Continúa en la hoja siguiente. Este subtotal no es el total final.</p>`;
   return `<div class="remito-hoja">
   <div class="remito-top">
-   <div class="remito-marca"><img src="data/remito-logo.jpg" alt=""><div class="remito-marca-datos"><strong>${razon}</strong>${lineas.map(l=>`<span>${l}</span>`).join('')}</div></div>
+   <img class="remito-membrete" src="data/membrete.jpg" alt="${razon}">
    <div class="remito-comprobante"><div class="remito-comprobante-titulo">REMITO</div><div class="remito-comprobante-num">Nº ${escape(numero||'—')}</div><dl><div><dt>Fecha:</dt><dd>${escape(fecha)}</dd></div><div><dt>Hora:</dt><dd>${escape(hora)}</dd></div><div class="remito-hoja-num"><dt>Hoja:</dt><dd>${n+1} de ${paginas.length}</dd></div></dl></div>
   </div>
   <div class="remito-cliente">

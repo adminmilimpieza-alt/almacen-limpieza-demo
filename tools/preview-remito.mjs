@@ -4,7 +4,7 @@ import {htmlRemito} from '../js/remito.mjs';
 
 const css = readFileSync(new URL('../css/remito.css', import.meta.url), 'utf8');
 const cfg = {empresa:{
-  razonSocial:'Mi Limpieza', cuit:'30-00000000-0', domicilio:'Buenos Aires 770',
+  razonSocial:'Mi Limpieza', cuit:'', domicilio:'Buenos Aires 770',
   localidad:'Villa María, Córdoba', telefono:'353 409 8633', instagram:'@milimpieza',
   email:'ventas@milimpieza.com.ar', inicioActividades:'01/03/2019'}};
 
@@ -32,7 +32,7 @@ ${css}
 #remito-print{display:block!important;margin:0 auto}
 body{margin:0;padding:0;background:#e9e9e9}
 .remito-hoja{box-shadow:0 2mm 6mm rgba(0,0,0,.25);background:#fff;margin-bottom:4mm}
-@media print{body{background:#fff}.remito-hoja{box-shadow:none;margin:0}}
+@media print{@page{size:210mm 148mm;margin:0}body{background:#fff}.remito-hoja{box-shadow:none;margin:0}}
 </style></head><body><section id="remito-print">${hojas}</section></body></html>`;
 
 writeFileSync(new URL('../remito-preview.html', import.meta.url), html);
