@@ -396,6 +396,15 @@ td.td-foto img{width:40px;height:40px;object-fit:cover;border-radius:8px;display
 .uso-tarjeta strong{font-family:var(--font-serif);font-size:28px;color:var(--ink);line-height:1.1}
 .uso-tarjeta small{color:var(--muted);font-size:12px}
 
+/* Botón de remito: destacado (borde y fondo de marca) sin competir con Cobrar. */
+button.btn-remito{background:var(--brand-soft);border:2px solid var(--brand);color:var(--brand);font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button.btn-remito:hover{background:#d5dcf3}
+button.btn-remito svg{width:15px;height:15px;flex:none}
+#cobro-confirmado button.btn-remito{width:100%;min-height:38px;margin-top:6px}
+/* En el ticket comparte fila con "Link de pago": se le da más ancho y no baja de 32 px. */
+.ticket-checkout .row #t-print{flex:1.3;white-space:nowrap;padding-left:6px;padding-right:6px}
+.ticket-checkout .row button.btn-remito{min-height:32px}
+
 /* --- Caja: ticket compacto para monitores chicos (17" / 1366x768) --- */
 /* El fieldset no aporta padding/borde: el alto lo manda .caja-columns. */
 #caja-controles{padding:0;border:0;margin:0}

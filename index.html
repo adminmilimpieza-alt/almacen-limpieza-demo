@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Mi Limpieza · Caja y stock</title>
-<link rel="stylesheet" href="css/style.css?v=59">
+<link rel="stylesheet" href="css/style.css?v=60">
 <link rel="stylesheet" href="css/remito.css?v=48">
 <link rel="stylesheet" href="css/reportes.css?v=44">
 <link rel="stylesheet" href="css/listas-precios.css?v=44">
@@ -92,11 +92,11 @@
       </div>
       <div class="row">
         <button id="linkmp">Link de pago</button>
-        <button id="t-print" title="Imprime el ticket actual o, si está vacío, la última venta registrada">Imprimir remito</button>
+        <button id="t-print" class="btn-remito" title="Imprime el ticket actual o, si está vacío, la última venta registrada"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>Imprimir remito</button>
       </div>
       <div id="cobro-confirmado" hidden>
         <p id="cobro-confirmado-total" role="status"></p>
-        <button type="button" id="t-print-confirmado">Imprimir remito de esta venta</button>
+        <button type="button" id="t-print-confirmado" class="btn-remito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>Imprimir remito de esta venta</button>
       </div>
       <div id="linkmp-out"></div>
       <details id="mp-panel">
