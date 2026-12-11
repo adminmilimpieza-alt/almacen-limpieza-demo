@@ -397,8 +397,11 @@ td.td-foto img{width:40px;height:40px;object-fit:cover;border-radius:8px;display
 .uso-tarjeta small{color:var(--muted);font-size:12px}
 
 /* Botón de remito: destacado (borde y fondo de marca) sin competir con Cobrar. */
-button.btn-remito{background:var(--brand-soft);border:2px solid var(--brand);color:var(--brand);font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px}
-button.btn-remito:hover{background:#d5dcf3}
+/* Cobrar e Imprimir remito: mayúsculas y negro, estilo comprobante impreso. */
+#cobrar{text-transform:uppercase;letter-spacing:.06em;background:#fff;color:#111;border:2px solid #111;font-weight:700}
+#cobrar:hover{background:#f4f4f4}
+button.btn-remito{background:#fff;border:2px solid #111;color:#111;font-weight:700;text-transform:uppercase;letter-spacing:.04em;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button.btn-remito:hover{background:#f4f4f4}
 button.btn-remito svg{width:15px;height:15px;flex:none}
 #cobro-confirmado button.btn-remito{width:100%;min-height:38px;margin-top:6px}
 /* En el ticket comparte fila con "Link de pago": se le da más ancho y no baja de 32 px. */

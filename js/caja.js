@@ -238,6 +238,7 @@ const Caja = (() => {
       d.appendChild(cod); d.appendChild(info); d.appendChild(qty); d.appendChild(tot); box.appendChild(d);
     });
     const importes=Store.totalesCobro(carrito,$('pago').value,opcionesCobro());
+    if($('bonificacion-pct')){try{$('bonificacion-pct').textContent=String(Store.ajustes().bonificacion).replace('.',',');}catch(e){}}
     $('total').textContent = importes.total.toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});
     if($('mobile-total'))$('mobile-total').textContent=$('total').textContent;
     if($('bonificacion-detalle')){ $('bonificacion-detalle').hidden=false; $('bonificacion-detalle').textContent='Subtotal: $'+importes.subtotal.toLocaleString('es-AR')+' · Bonificación: −$'+importes.descuento.toLocaleString('es-AR'); }
