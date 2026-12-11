@@ -191,7 +191,7 @@ const Stock = (() => {
   const ajustes=()=>{try{return Store.ajustes()||{costoFinanciero:10,bonificacion:10,redondeo:0,margen:null};}catch(e){return {costoFinanciero:10,bonificacion:10,redondeo:0,margen:null};}};
   function actualizarAjustes(){
     const pct=$('f-financiero-pct');
-    if(pct)pct.textContent=String(ajustes().costoFinanciero).replace('.',',');
+    if(pct)pct.textContent=String(ajustes().costoFinanciero).replace('.',',')+'%';
   }
   function calcularEditor(campo, objetivo=numero(campo)){
     return Store.previsualizarPrecioProducto({

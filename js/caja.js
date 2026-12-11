@@ -191,7 +191,9 @@ const Caja = (() => {
     const ventas=Store.get().ventas||[];
     const imprimible=v=>!v.archivadoEn&&!v.historica&&!v.anulada&&v.items?.length;
     const boton=$('t-print');
-    boton.textContent=carrito.length?'Imprimir remito':'Imprimir último remito';
+    const rotulo=(typeof boton.querySelector==='function'&&boton.querySelector('.btn-remito-texto'))||boton;
+    rotulo.textContent=carrito.length?'Imprimir remito':'Imprimir último remito';
+    boton.title=carrito.length?'Imprime el ticket actual':'Imprime el último remito registrado';
     boton.disabled=!carrito.length&&!ventas.some(imprimible);
     const venta=ultimaVentaCobrada&&ventas.find(v=>v.id===ultimaVentaCobrada.id&&imprimible(v));
     const aviso=$('cobro-confirmado');
@@ -238,7 +240,7 @@ const Caja = (() => {
       d.appendChild(cod); d.appendChild(info); d.appendChild(qty); d.appendChild(tot); box.appendChild(d);
     });
     const importes=Store.totalesCobro(carrito,$('pago').value,opcionesCobro());
-    if($('bonificacion-pct')){try{$('bonificacion-pct').textContent=String(Store.ajustes().bonificacion).replace('.',',');}catch(e){}}
+    if($('bonificacion-pct')){try{$('bonificacion-pct').textContent=String(Store.ajustes().bonificacion).replace('.',',')+'%';}catch(e){}}
     $('total').textContent = importes.total.toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});
     if($('mobile-total'))$('mobile-total').textContent=$('total').textContent;
     if($('bonificacion-detalle')){ $('bonificacion-detalle').hidden=false; $('bonificacion-detalle').textContent='Subtotal: $'+importes.subtotal.toLocaleString('es-AR')+' · Bonificación: −$'+importes.descuento.toLocaleString('es-AR'); }

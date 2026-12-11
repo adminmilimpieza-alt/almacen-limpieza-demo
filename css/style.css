@@ -397,12 +397,12 @@ td.td-foto img{width:40px;height:40px;object-fit:cover;border-radius:8px;display
 .uso-tarjeta small{color:var(--muted);font-size:12px}
 
 /* Botón de remito: destacado (borde y fondo de marca) sin competir con Cobrar. */
-/* Cobrar e Imprimir remito: mayúsculas y negro, estilo comprobante impreso. */
-#cobrar{text-transform:uppercase;letter-spacing:.06em;background:#fff;color:#111;border:2px solid #111;font-weight:700}
-#cobrar:hover{background:#f4f4f4}
-button.btn-remito{background:#fff;border:2px solid #111;color:#111;font-weight:700;text-transform:uppercase;letter-spacing:.04em;display:inline-flex;align-items:center;justify-content:center;gap:6px}
-button.btn-remito:hover{background:#f4f4f4}
+/* Cobrar: azul de marca en mayúsculas. Imprimir remito: negro pleno con letra blanca. */
+#cobrar{text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+button.btn-remito{background:#111;border:2px solid #111;color:#fff;font-weight:700;text-transform:uppercase;letter-spacing:.04em;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button.btn-remito:hover{background:#000;border-color:#000;color:#fff}
 button.btn-remito svg{width:15px;height:15px;flex:none}
+button.btn-remito:disabled{background:#e6e7e9;border-color:#c9ccd1;color:#4a4f55;opacity:1}
 #cobro-confirmado button.btn-remito{width:100%;min-height:38px;margin-top:6px}
 /* En el ticket comparte fila con "Link de pago": se le da más ancho y no baja de 32 px. */
 .ticket-checkout .row #t-print{flex:1.3;white-space:nowrap;padding-left:6px;padding-right:6px}
