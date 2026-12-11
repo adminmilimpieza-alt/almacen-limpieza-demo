@@ -9,7 +9,7 @@ async function read(env,auth=true){return handleBusiness(new Request('https://ap
 const op=(revision,name,args,id=crypto.randomUUID())=>({id,revision,op:name,args:name==='cobrar'&&Array.isArray(args)&&args.length===3?[...args,{bonificacion:false}]:args});
 test('private initialization, shared customers, stock, receipts and stale revision',async()=>{
  const env={DB:db(),ADMIN_PASSWORD:password};await assert.rejects(read(env,false),{status:401});
- let first=await (await read(env)).json();assert.equal(first.state.cfg,undefined);assert.ok(first.state.productos.length);
+ let first=await (await read(env)).json();assert.equal(Object.keys(first.state.cfg||{}).length,0);assert.ok(first.state.productos.length);
  let saved=await transactBusiness(env,op(first.revision,'upsertEntidad',['clientes',{id:'c2',nombre:'Ana',deuda:0}]));
  assert.ok((await (await read(env)).json()).state.clientes.some(c=>c.id==='c2'));
  await assert.rejects(transactBusiness(env,op(first.revision,'abrirTurno',[0])),{status:409});
@@ -196,4 +196,18 @@ test('archivar clientes e historial conserva Mostrador, ventas, remitos y stock 
  await assert.rejects(run('cobrar',[[linea],'efectivo','archivo-cliente']),/cliente activo/i);
  await run('cobrar',[[linea],'efectivo','c1']);
  assert.equal(crearInforme(current.state,{tipo:'ventas'}).filas.length,1);
+});
+test('la configuración de ajustes se guarda online y valida rangos',async()=>{
+ const env={DB:db(),ADMIN_PASSWORD:password};
+ let current=await (await read(env)).json();
+ let saved=await transactBusiness(env,op(current.revision,'guardarAjustes',[{costoFinanciero:12.5,bonificacion:15,redondeo:50,margen:35}]));
+ assert.equal(saved.state.cfg.costoFinanciero,12.5);
+ assert.equal(saved.state.cfg.bonificacion,15);
+ assert.equal(saved.state.cfg.redondeo,50);
+ assert.equal(saved.state.cfg.margen,35);
+ for(const malo of [{costoFinanciero:100},{bonificacion:60},{redondeo:25},{margen:-101},{otra:1}]){
+  await assert.rejects(transactBusiness(env,op(saved.revision,'guardarAjustes',[malo])),{status:400});
+ }
+ const leido=await (await read(env)).json();
+ assert.equal(leido.state.cfg.costoFinanciero,12.5);
 });

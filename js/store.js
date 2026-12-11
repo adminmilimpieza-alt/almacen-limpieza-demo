@@ -20,6 +20,9 @@ function crearStore(localStorage, catalogoInput){
   const newId=prefix=>prefix+(typeof crypto!=='undefined'&&crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+(++idCounter));
   const redondear10 = v => Math.round(v/10)*10;
   const redondear2 = v => Math.round(v*100)/100;
+  // Ajustes globales de la app y sus valores por defecto (los edita Configuración).
+  const AJUSTES_DEF={costoFinanciero:10, bonificacion:10, redondeo:0, margen:null};
+  const ajustesDe=db=>({...AJUSTES_DEF,...(db?.cfg||{})});
   const seed = () => ({
     productos: CATALOGO_SEED.productos.map((r,i)=>({
       id:'p'+(i+1), codigo:r.codigo||'', nombre:r.nombre||'', detalle:r.detalle||'',
@@ -38,8 +41,8 @@ function crearStore(localStorage, catalogoInput){
     listasPrecios:[{id:'revendedores',nombre:'Revendedores',precios:{}}],
     // catalogo: estado del catalogo publicado (fuente unica de verdad compartida)
     catalogo:{version:'', origen:'', url:'', aplicado:'', stockBase:{}},
-    // cfg: ajustes de la app
-    cfg:{urlCatalogo:''}
+    // cfg: ajustes de la app (los administra la pestaña Configuración)
+    cfg:{urlCatalogo:'', costoFinanciero:10, bonificacion:10, redondeo:0, margen:null}
   });
   function load(){
     try{
@@ -109,6 +112,24 @@ function crearStore(localStorage, catalogoInput){
   function setUrlCatalogo(u){
     const db=load(); db.cfg = db.cfg||{}; db.cfg.urlCatalogo=(u||'').trim(); save(db);
   }
+  function guardarAjustes(cambios={}){
+    const db=load();
+    const actual=ajustesDe(db);
+    const num=(v,def)=>{if(v===''||v==null)return def;const n=Number(v);return Number.isFinite(n)?n:def;};
+    const costoFinanciero=num(cambios.costoFinanciero??actual.costoFinanciero,actual.costoFinanciero);
+    if(!(costoFinanciero>=0&&costoFinanciero<100))throw new Error('El costo financiero debe estar entre 0% y menos de 100%.');
+    const bonificacion=num(cambios.bonificacion??actual.bonificacion,actual.bonificacion);
+    if(!(bonificacion>=0&&bonificacion<=50))throw new Error('La bonificación debe estar entre 0% y 50%.');
+    const redondeo=num(cambios.redondeo??actual.redondeo,actual.redondeo);
+    if(![0,10,50,100].includes(redondeo))throw new Error('Elegí un redondeo válido.');
+    const bruto=cambios.margen===undefined?actual.margen:cambios.margen;
+    const margen=(bruto===''||bruto==null)?null:num(bruto,null);
+    if(margen!==null&&!(margen>= -100&&margen<=1000))throw new Error('El margen por defecto debe estar entre -100% y 1000%.');
+    db.cfg={...(db.cfg||{}),costoFinanciero,bonificacion,redondeo,margen};
+    save(db);
+    return ajustesDe(db);
+  }
+  function ajustes(){return ajustesDe(load());}
   // De donde viene el catalogo que se esta usando ahora.
   function estadoCatalogo(){
     const db=load(); const c=db.catalogo||{};
@@ -723,7 +744,7 @@ function crearStore(localStorage, catalogoInput){
     },
     totalesCobro(items,pago,options={}){
       const subtotal=redondear2(items.reduce((a,i)=>a+Number(i.precio)*Number(i.cant),0));
-      const descuentoPorcentaje=options.bonificacion===true&&['efectivo','banco'].includes(pago)?10:0;
+      const descuentoPorcentaje=options.bonificacion===true&&['efectivo','banco'].includes(pago)?ajustes().bonificacion:0;
       const descuento=Math.round(subtotal*descuentoPorcentaje)/100;
       return {subtotal,descuento,descuentoPorcentaje,total:redondear2(subtotal-descuento)};
     },
@@ -849,7 +870,7 @@ function crearStore(localStorage, catalogoInput){
     delPedido(id){ const db=load(); db.pedidos=db.pedidos.filter(x=>x.id!==id); save(db); },
 
     // --- catalogo compartido ---
-    urlCatalogo, setUrlCatalogo, estadoCatalogo, aplicarRemoto,
+    urlCatalogo, setUrlCatalogo, estadoCatalogo, aplicarRemoto, ajustes, guardarAjustes,
     cargarRemoto, catalogoParaPublicar, driftStock, driftPrecio,
     preciosPendientes, aplicarPreciosOnline,
   };
@@ -857,12 +878,12 @@ function crearStore(localStorage, catalogoInput){
 // Browser and Worker use the same business rules. Only the storage adapter differs.
 globalThis.MiLimpiezaStoreFactory=crearStore;
 const LocalStore=crearStore(globalThis.localStorage,typeof CATALOGO!=='undefined'?CATALOGO:undefined);
-const onlineMutations=new Set(['guardarProductoEdicion','eliminar','toggleActivo','actualizarPrecios','aplicarMargen','renombrarRubro','editarPrecio','asignarProveedor','abrirTurno','cerrarTurno','iniciarPeriodoCaja','archivarClientesEHistorial','cobrar','anularVenta','cobrarDeuda','addMovimiento','conciliar','upsertEntidad','delEntidad','upsertPedido','recibirPedido','delPedido','editarPrecioLista','guardarListaPrecios','eliminarListaPrecios','restablecerPrecioLista','aplicarComparacionCostos','registrarCompraHistorica','aplicarMargenLista','importarCatalogo','configurarEnvases','guardarPromocion','eliminarPromocion','configurarRespaldoDrive','emitirRemito','configurarRemito']);
+const onlineMutations=new Set(['guardarProductoEdicion','eliminar','toggleActivo','actualizarPrecios','aplicarMargen','renombrarRubro','editarPrecio','asignarProveedor','abrirTurno','cerrarTurno','iniciarPeriodoCaja','archivarClientesEHistorial','cobrar','anularVenta','cobrarDeuda','addMovimiento','conciliar','upsertEntidad','delEntidad','upsertPedido','recibirPedido','delPedido','editarPrecioLista','guardarListaPrecios','eliminarListaPrecios','restablecerPrecioLista','aplicarComparacionCostos','registrarCompraHistorica','aplicarMargenLista','importarCatalogo','configurarEnvases','guardarPromocion','eliminarPromocion','configurarRespaldoDrive','emitirRemito','configurarRemito','guardarAjustes']);
 const Store=new Proxy(LocalStore,{get(target,key){
   const online=globalThis.OnlineBusiness;
   if(online?.activo){
     if(key==='get')return ()=>online.get();
-    if(['previsualizarPrecioProducto','precioEnvase','disponibilidadVenta','comprobarStockVenta','prepararItemsVenta','totalesCobro','turnoAbierto','ultimoCerrado','resumenTurno','urlCatalogo','estadoCatalogo','catalogoParaPublicar','driftStock','driftPrecio','preciosPendientes','listarListasPrecios','precioEnLista','precioParaCliente','catalogoVenta','remitoConfig','remitoDeVenta','previsualizarCambioCosto','clasificarImportacion'].includes(key))return (...args)=>online.read(key,args);
+    if(['previsualizarPrecioProducto','precioEnvase','disponibilidadVenta','comprobarStockVenta','prepararItemsVenta','totalesCobro','turnoAbierto','ultimoCerrado','resumenTurno','urlCatalogo','estadoCatalogo','catalogoParaPublicar','driftStock','driftPrecio','preciosPendientes','listarListasPrecios','precioEnLista','precioParaCliente','catalogoVenta','remitoConfig','remitoDeVenta','previsualizarCambioCosto','clasificarImportacion','ajustes'].includes(key))return (...args)=>online.read(key,args);
     if(key==='actualizarFotos')return patches=>online.applyPhotos(patches);
     if(key==='export')return ()=>JSON.stringify(online.get(),null,2);
     if(onlineMutations.has(key))return (...args)=>online.mutate(key,args);

@@ -108,6 +108,7 @@ const Stock = (() => {
   }
   function render(){
     const db = Store.get();
+    actualizarAjustes();
     if(typeof Promociones!=='undefined') Promociones.render();
     const tb = $('tabla-stock'); tb.innerHTML='';
     const list = filtros();
@@ -187,12 +188,17 @@ const Stock = (() => {
     const pres=$('f-pres').value||$('f-nombre').value;
     $('f-incluir-envase').parentElement.hidden=!(['Líquidos 1L','Líquidos 5L','Pileta'].includes($('f-cat').value)&&/5\s*l/i.test(pres));
   }
+  const ajustes=()=>{try{return Store.ajustes()||{costoFinanciero:10,bonificacion:10,redondeo:0,margen:null};}catch(e){return {costoFinanciero:10,bonificacion:10,redondeo:0,margen:null};}};
+  function actualizarAjustes(){
+    const pct=$('f-financiero-pct');
+    if(pct)pct.textContent=String(ajustes().costoFinanciero).replace('.',',');
+  }
   function calcularEditor(campo, objetivo=numero(campo)){
     return Store.previsualizarPrecioProducto({
       costo:costoUnidadExacto*($('f-costo-litro').checked?litrosPresentacion():1),
       iva:$('f-iva').value===''?0:numero('f-iva'),
       margen:gananciaExacta??0,
-      costoFinanciero:$('f-financiero').checked?10:0,
+      costoFinanciero:$('f-financiero').checked?ajustes().costoFinanciero:0,
       envasePrecio:envaseEditor(),
       precioFinal:objetivo,
       modo:esPrecio(campo)?'precioFinal':'costo'
@@ -232,8 +238,8 @@ const Stock = (() => {
     $('f-costo').value=p?(p.costo??p.precio):'';
     costoUnidadExacto=numero('f-costo');
     $('f-iva').value=p?(p.iva==null?'':String(p.iva)):'0';
-    $('f-financiero').checked=p?.costoFinanciero!==0;
-    mostrarGanancia(p?.margen??0);
+    $('f-financiero').checked=p===null||p===undefined?ajustes().costoFinanciero>0:p.costoFinanciero!==0;
+    mostrarGanancia(p?.margen??(p?0:(ajustes().margen??0)));
     actualizarOpcionesPrecio();
     litrosPrevios=litrosPresentacion();
     envaseMostrado=envaseEditor();
@@ -255,8 +261,11 @@ const Stock = (() => {
     try{
       const r=calcularEditor(campo);
       if(esPrecio(campo))mostrarGanancia(r.margen);
+      const paso=Number(ajustes().redondeo)||0;
       for(const id of ['f-precio','f-precio-redondeado']){
-        if(id!==campo)$(id).value=mostrado(r.precioFinal);
+        if(id===campo)continue;
+        const valor=id==='f-precio-redondeado'&&paso>0?Math.ceil(r.precioFinal/paso)*paso:r.precioFinal;
+        $(id).value=mostrado(valor);
       }
       renderDesglose(r);
     }catch(error){
@@ -393,7 +402,7 @@ const Stock = (() => {
       finally{button.disabled=false;button.textContent='Guardar';}
     };
   }
-  return {init, render};
+  return {init, render, actualizarAjustes};
 })();
 
 // Ventas render vive en Reportes pero se expone para compatibilidad

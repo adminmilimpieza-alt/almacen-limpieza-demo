@@ -2,14 +2,14 @@ import '../js/store.js';
 import catalogo from '../data/catalogo.json' with {type:'json'};
 import {authenticated} from './security.mjs';
 const cols=['productos','clientes','proveedores','ventas','movimientos','pedidos','turnos','listasPrecios','promociones','remitos'];
-const allowed=new Set(['guardarProductoEdicion','eliminar','toggleActivo','actualizarPrecios','aplicarMargen','renombrarRubro','editarPrecio','asignarProveedor','abrirTurno','cerrarTurno','iniciarPeriodoCaja','archivarClientesEHistorial','cobrar','anularVenta','cobrarDeuda','addMovimiento','conciliar','upsertEntidad','delEntidad','upsertPedido','recibirPedido','delPedido','editarPrecioLista','guardarListaPrecios','eliminarListaPrecios','restablecerPrecioLista','aplicarComparacionCostos','registrarCompraHistorica','aplicarMargenLista','importarCatalogo','configurarEnvases','guardarPromocion','eliminarPromocion','configurarRespaldoDrive','emitirRemito','configurarRemito']);
+const allowed=new Set(['guardarProductoEdicion','eliminar','toggleActivo','actualizarPrecios','aplicarMargen','renombrarRubro','editarPrecio','asignarProveedor','abrirTurno','cerrarTurno','iniciarPeriodoCaja','archivarClientesEHistorial','cobrar','anularVenta','cobrarDeuda','addMovimiento','conciliar','upsertEntidad','delEntidad','upsertPedido','recibirPedido','delPedido','editarPrecioLista','guardarListaPrecios','eliminarListaPrecios','restablecerPrecioLista','aplicarComparacionCostos','registrarCompraHistorica','aplicarMargenLista','importarCatalogo','configurarEnvases','guardarPromocion','eliminarPromocion','configurarRespaldoDrive','emitirRemito','configurarRemito','guardarAjustes']);
 const fail=(message,status=400)=>Object.assign(new Error(message),{status});
 const json=data=>Response.json(data,{headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const validId=id=>typeof id==='string'&&/^[\w-]{1,100}$/.test(id)&&!['__proto__','prototype','constructor'].includes(id);
 const margin=n=>typeof n==='number'&&Number.isFinite(n)&&n>=-100&&n<=1e12;
 const number=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=1e12;
 function factory(state){const memory=new Map(state?[['almacen_mi_limpieza_v11',JSON.stringify(state)]]:[]);return globalThis.MiLimpiezaStoreFactory({getItem:k=>memory.get(k)||null,setItem:(k,v)=>memory.set(k,v)},catalogo);}
-function publicState(state){return Object.fromEntries([...cols.map(c=>[c,state[c]]),['catalogo',state.catalogo||{}],['remito',state.remito||{}]]);}
+function publicState(state){return Object.fromEntries([...cols.map(c=>[c,state[c]]),['catalogo',state.catalogo||{}],['remito',state.remito||{}],['cfg',state.cfg||{}]]);}
 const initialized=new WeakMap();
 async function initialize(env){
  let pending=initialized.get(env.DB);if(!pending){pending=initializeDatabase(env);initialized.set(env.DB,pending);pending.catch(()=>initialized.delete(env.DB));}return pending;
@@ -47,6 +47,7 @@ function validateState(state){
  if(state.turnos.filter(t=>t.estado==='abierto').length>1)throw fail('Ya hay una caja abierta.');
  for(const r of state.remitos||[]){if(typeof r.numero!=='string'||!/^\d{4}-\d{8}$/.test(r.numero)||!Array.isArray(r.items)||r.items.length>200||!number(r.subtotal)||!number(r.total))throw fail('Remito inválido.');}
  {const cfg=state.remito||{};const pv=cfg.puntoVenta??'0001';if(typeof pv!=='string'||!/^\d{4}$/.test(pv))throw fail('Punto de venta inválido.');if(cfg.proximo!=null&&!(Number.isInteger(cfg.proximo)&&cfg.proximo>=1))throw fail('Numeración de remitos inválida.');}
+ {const c=state.cfg||{};if(c.costoFinanciero!=null&&!(number(c.costoFinanciero)&&c.costoFinanciero>=0&&c.costoFinanciero<100))throw fail('Costo financiero inválido.');if(c.bonificacion!=null&&!(number(c.bonificacion)&&c.bonificacion>=0&&c.bonificacion<=50))throw fail('Bonificación inválida.');if(c.redondeo!=null&&![0,10,50,100].includes(Number(c.redondeo)))throw fail('Redondeo inválido.');}
  for(const promo of state.promociones||[]){if(typeof promo.nombre!=='string'||!promo.nombre.trim()||!number(promo.precio)||!Array.isArray(promo.items)||!promo.items.length||promo.items.some(c=>!state.productos.some(p=>p.id===c.id)||!Number.isInteger(c.cant)||c.cant<=0))throw fail('Promoción inválida.');}
  for(const m of state.movimientos)if(!number(m.monto)||!['ingreso','egreso'].includes(m.tipo)||!['efectivo','mercadopago','banco'].includes(m.medio))throw fail('Movimiento inválido.');
  for(const v of state.ventas){if(!stateClient(state,v.clienteId)||(!v.historica&&!state.turnos.some(t=>t.id===v.turnoId))||!number(v.total))throw fail('Venta inválida.');items(v.items,state,false);}
@@ -101,6 +102,7 @@ function validateOperation(op,args,state){
  if(op==='guardarPromocion'&&(!args[0]||args[0].id&&!validId(args[0].id)))throw fail('Promoción inválida.');
  if(op==='configurarRespaldoDrive'&&(!args[0]||typeof args[0].email!=='string'))throw fail('Correo de respaldo requerido.');
  if(op==='abrirTurno'&&!number(args[0]))throw fail('Saldo inválido.');
+ if(op==='guardarAjustes'){const c=args[0];if(!c||typeof c!=='object'||Array.isArray(c))throw fail('Configuración inválida.');if(Object.keys(c).some(k=>!['costoFinanciero','bonificacion','redondeo','margen'].includes(k)))throw fail('Configuración inválida.');if(c.costoFinanciero!=null&&!(number(c.costoFinanciero)&&c.costoFinanciero>=0&&c.costoFinanciero<100))throw fail('Costo financiero inválido.');if(c.bonificacion!=null&&!(number(c.bonificacion)&&c.bonificacion>=0&&c.bonificacion<=50))throw fail('Bonificación inválida.');if(c.redondeo!=null&&![0,10,50,100].includes(Number(c.redondeo)))throw fail('Redondeo inválido.');if(c.margen!=null&&c.margen!==''&&!(number(c.margen)&&c.margen>= -100&&c.margen<=1000))throw fail('Margen por defecto inválido.');}
  if(op==='configurarEnvases'&&(!args[0]||!validId(args[0].botellaId)||!validId(args[0].bidonId)||args[0].botellaId===args[0].bidonId))throw fail('Envases inválidos.');
  if(op==='cerrarTurno'&&(!args[0]||Object.values(args[0]).some(n=>!number(n))))throw fail('Conteo inválido.');
  if(op==='cobrarDeuda'&&(!number(args[1])||args[1]<=0||!['efectivo','banco','mercadopago'].includes(args[2])))throw fail('Cobro inválido.');
@@ -137,7 +139,7 @@ export async function transactBusiness(env,{id,revision,op,args,verifiedMP}){
  }catch(e){throw e.status?e:fail(e.message);}
  const state=publicState(store.get());validateState(state);const next=crypto.randomUUID();
  const sequence=(current.state.sequence||0)+1;state.sequence=sequence;
- const statements=[env.DB.prepare('UPDATE business_meta SET revision=?,data=? WHERE id=1 AND revision=?').bind(next,JSON.stringify({catalogo:state.catalogo,sequence,remito:state.remito}),revision)];
+ const statements=[env.DB.prepare('UPDATE business_meta SET revision=?,data=? WHERE id=1 AND revision=?').bind(next,JSON.stringify({catalogo:state.catalogo,sequence,remito:state.remito,cfg:state.cfg}),revision)];
  for(const col of cols){
  const before=new Map(current.state[col].map(row=>[row.id,JSON.stringify(row)]));
  const after=new Set(state[col].map(row=>row.id));
