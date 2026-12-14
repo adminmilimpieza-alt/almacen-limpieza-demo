@@ -337,9 +337,10 @@
 <section id="mod-reportes">
   <h2>Reportes</h2>
   <div class="row rep-filtros">
-    <label>Tipo de informe<select id="rep-tipo"><option value="ventas">Ventas por período</option><option value="caja">Caja por período</option><option value="proveedores">Pedidos y pagos a proveedores</option><option value="stock">Stock actual</option><option value="clientes">Clientes · privado</option><option value="precios">Lista de precios para compartir</option></select></label>
+    <label>Tipo de informe<select id="rep-tipo"><option value="ventas">Ventas por período</option><option value="rentabilidad">Rentabilidad (producto o día)</option><option value="valorizado">Mercadería: stock valorizado</option><option value="caja">Caja por período</option><option value="proveedores">Pedidos y pagos a proveedores</option><option value="stock">Stock actual</option><option value="clientes">Clientes · privado</option><option value="precios">Lista de precios para compartir</option></select></label>
     <label data-rep-fechas>Desde<input id="rep-desde" type="date"></label>
     <label data-rep-fechas>Hasta (inclusive)<input id="rep-hasta" type="date"></label>
+    <label id="rep-agrupar-wrap" hidden>Agrupar por<select id="rep-agrupar"><option value="producto">Producto</option><option value="dia">Día</option></select></label>
     <label data-rep-cliente>Cliente<select id="rep-cli"></select></label>
     <label id="rep-lista-wrap" hidden>Lista de precios<select id="rep-lista"></select></label>
     <label id="rep-archivados-wrap" hidden><span><input id="rep-archivados" type="checkbox"> Incluir movimientos archivados</span></label>
@@ -541,7 +542,7 @@
 <script src="js/listas-precios.js?v=44"></script>
 <script src="js/operacion.js?v=44"></script>
 <script src="js/turnos.js?v=46"></script>
-<script src="js/reportes.js?v=48"></script>
+<script src="js/reportes.js?v=49"></script>
 <script src="js/uso.js?v=45"></script>
 <script src="js/config.js?v=1"></script>
 <script src="js/remito-config.js?v=2"></script>

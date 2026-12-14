@@ -24,6 +24,24 @@ test('ventas informan costo de la mercadería, ganancia y margen por venta y del
  assert.deepEqual(hist.filas.find(f=>f[3]==='Histórica').slice(5),['','',''],'una compra histórica no tiene costo propio');
  assert.match(hist.resumen[1],/Ganancia: \$36\.00/,'las históricas no alteran la ganancia');
 });
+test('rentabilidad agrupa por producto y por día con el costo real',()=>{
+ const op={tipo:'rentabilidad',desde:'2026-10-27',hasta:'2026-10-27'};
+ const porProducto=crearInforme(db,{...op,agrupar:'producto'});
+ assert.deepEqual(porProducto.columnas,['Código','Producto','Presentación','Unidades','Vendido','Costo','Ganancia','Margen %']);
+ assert.deepEqual(porProducto.filas[0],['A','Jabón','1 litro',2,60,24,36,60]);
+ assert.match(porProducto.resumen[0],/Vendido: \$60\.00 · Costo: \$24\.00 · Ganancia: \$36\.00 · Margen: 60%/);
+ const porDia=crearInforme(db,{...op,agrupar:'dia'});
+ assert.deepEqual(porDia.columnas,['Fecha','Ventas','Unidades','Vendido','Costo','Ganancia','Margen %']);
+ assert.deepEqual(porDia.filas[0],['2026-10-27',1,2,60,24,36,60]);
+});
+test('la mercadería valorizada suma stock por costo y por precio propio',()=>{
+ const i=crearInforme(db,{tipo:'valorizado'});
+ assert.deepEqual(i.columnas,['Código','Producto','Presentación','Stock','Costo unitario','Valor a costo','Venta unitaria','Valor a venta']);
+ assert.deepEqual(i.filas[0],['A','Jabón','1 litro',8,12,96,30,240],'el de mayor valor a costo va primero');
+ assert.deepEqual(i.filas.find(f=>f[1]==='Paño'),['','Paño','',9,2,18,10,90]);
+ assert.match(i.resumen[0],/Mercadería a costo: \$114\.00 · A precio de venta: \$330\.00 · Ganancia potencial: \$216\.00/);
+ assert.match(i.resumen[1],/por rubro \(a costo\): /);
+});
 test('lista para compartir incluye precio asignado y herencia sin datos privados',()=>{
  const informe=crearInforme(db,{tipo:'precios',clienteId:'c'});
  assert.deepEqual(informe.columnas,['Código','Producto','Presentación','Venta']);

@@ -1,10 +1,10 @@
 // Todos los formatos comparten la misma instantánea del informe visible.
 const Reportes = (() => {
   const $=id=>document.getElementById(id);
-  const datos=import('./reportes-datos.mjs?v=5');
+  const datos=import('./reportes-datos.mjs?v=6');
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let actual=null;
-  const opts=()=>({tipo:$('rep-tipo')?.value||'ventas',desde:$('rep-desde')?.value||'',hasta:$('rep-hasta')?.value||'',clienteId:$('rep-cli')?.value||'',listaId:$('rep-lista')?.value||'',incluirArchivados:$('rep-archivados')?.checked||false});
+  const opts=()=>({tipo:$('rep-tipo')?.value||'ventas',desde:$('rep-desde')?.value||'',hasta:$('rep-hasta')?.value||'',clienteId:$('rep-cli')?.value||'',listaId:$('rep-lista')?.value||'',incluirArchivados:$('rep-archivados')?.checked||false,agrupar:$('rep-agrupar')?.value||'producto'});
   function tabla(columnas,filas) {
     return `<div class="rep-tabla"><table><thead><tr>${columnas.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${filas.map(f=>`<tr>${f.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   }
@@ -27,7 +27,8 @@ const Reportes = (() => {
   }
   function filtros() {
     const tipo=$('rep-tipo')?.value;
-    document.querySelectorAll('[data-rep-fechas]').forEach(el=>el.hidden=!['ventas','caja','proveedores'].includes(tipo));
+    document.querySelectorAll('[data-rep-fechas]').forEach(el=>el.hidden=!['ventas','caja','proveedores','rentabilidad'].includes(tipo));
+    if($('rep-agrupar-wrap'))$('rep-agrupar-wrap').hidden=tipo!=='rentabilidad';
     document.querySelectorAll('[data-rep-cliente]').forEach(el=>el.hidden=!['ventas','clientes','precios'].includes(tipo));
     if($('rep-lista-wrap'))$('rep-lista-wrap').hidden=tipo!=='precios';
     if($('rep-archivados-wrap'))$('rep-archivados-wrap').hidden=tipo!=='caja';
@@ -63,7 +64,7 @@ const Reportes = (() => {
   async function init() {
     if(!$('rep-tipo')){renderVentas();return;}
     $('rep-ver').onclick=ver;
-    ['rep-tipo','rep-desde','rep-hasta','rep-cli','rep-lista','rep-archivados'].forEach(id=>$(id).addEventListener('change',async()=>{
+    ['rep-tipo','rep-desde','rep-hasta','rep-cli','rep-lista','rep-archivados','rep-agrupar'].forEach(id=>$(id).addEventListener('change',async()=>{
       if(id==='rep-cli'){$('rep-lista').value=Store.get().clientes.find(c=>c.id===$('rep-cli').value)?.listaPrecioId||'mostrador';}
       filtros(); await ver();
     }));
