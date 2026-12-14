@@ -67,7 +67,32 @@ export function crearInforme(db,op={}) {
     informe.resumen=[`${ventas.length} compras · Total: $${ventas.reduce((s,v)=>s+numero(v.total),0).toFixed(2)}`,'Productos habituales (hasta 10, por compras y unidades): '+([...frecuentes.values()].sort((a,b)=>b.compras-a.compras||b.cantidad-a.cantidad).slice(0,10).map(f=>`${f.nombre} (${f.compras} compras · ${f.cantidad} unidades)`).join(' · ')||'sin compras')];
   } else {
     const operativas=ventas.filter(v=>op.incluirHistoricas||!v.historica);
-    Object.assign(informe,{titulo:'Ventas por período',subtitulo:periodo+(op.incluirHistoricas?' · incluye compras históricas':' · sólo ventas operativas'),columnas:['Fecha','Cliente','Pago','Tipo','Total'],filas:operativas.map(v=>[fechaArgentina(v.fecha),clientes.find(c=>c.id===v.clienteId)?.nombre||'Mostrador',v.historica?'Sin efecto financiero':v.pago||'',v.historica?'Histórica':'Operativa',numero(v.total)]),resumen:[`${operativas.length} ventas · Total: $${operativas.reduce((s,v)=>s+numero(v.total),0).toFixed(2)}`]});
+    // Costo de la mercadería consumida por una venta: usa los consumos reales
+    // (incluye envases y adicionales) y, para ventas viejas sin consumos, aproxima
+    // por las líneas cobradas con el costo cargado hoy en cada producto.
+    const red=v=>Math.round(numero(v)*100)/100;
+    const costoDeVenta=v=>{
+      const consumos=v.consumosStock||[];
+      if(consumos.length)return red(consumos.reduce((s,c)=>s+numero(productos.find(p=>p.id===c.id)?.costo)*numero(c.cant),0));
+      return red((v.items||[]).reduce((s,i)=>{
+        const p=productos.find(x=>x.id===i.id);if(!p)return s;
+        const incluye=i.incluirEnvase===undefined?(p.incluirEnvaseDefecto!==false):i.incluirEnvase;
+        const envase=incluye&&p.envaseId?productos.find(x=>x.id===p.envaseId):null;
+        return s+numero(p.costo)*numero(i.cant)+(envase?numero(envase.costo)*numero(i.cant):0);
+      },0));
+    };
+    const fila=v=>{
+      if(v.historica)return [fechaArgentina(v.fecha),clientes.find(c=>c.id===v.clienteId)?.nombre||'Mostrador','Sin efecto financiero','Histórica',numero(v.total),'','',''];
+      const costo=costoDeVenta(v), ganancia=red(numero(v.total)-costo);
+      const margen=numero(v.total)?Math.round(ganancia/numero(v.total)*10000)/100:'';
+      return [fechaArgentina(v.fecha),clientes.find(c=>c.id===v.clienteId)?.nombre||'Mostrador',v.pago||'','Operativa',numero(v.total),costo,ganancia,margen];
+    };
+    const conCosto=operativas.filter(v=>!v.historica);
+    const vendido=conCosto.reduce((s,v)=>s+numero(v.total),0);
+    const costoTotal=red(conCosto.reduce((s,v)=>s+costoDeVenta(v),0));
+    const gananciaTotal=red(vendido-costoTotal);
+    const margenTotal=vendido?Math.round(gananciaTotal/vendido*10000)/100:0;
+    Object.assign(informe,{titulo:'Ventas por período',subtitulo:periodo+(op.incluirHistoricas?' · incluye compras históricas':' · sólo ventas operativas'),columnas:['Fecha','Cliente','Pago','Tipo','Total','Costo','Ganancia','Margen %'],filas:operativas.map(fila),resumen:[`${operativas.length} ventas · Total: $${operativas.reduce((s,v)=>s+numero(v.total),0).toFixed(2)}`,`Costo de la mercadería: $${costoTotal.toFixed(2)} · Ganancia: $${gananciaTotal.toFixed(2)} · Margen: ${margenTotal}% (costo valuado al costo cargado hoy en cada producto)`]});
   }
   return informe;
 }

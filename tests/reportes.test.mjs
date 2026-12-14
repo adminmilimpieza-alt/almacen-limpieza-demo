@@ -14,6 +14,16 @@ test('ventas excluyen anuladas e históricas salvo inclusión explícita',()=>{
  assert.equal(crearInforme(db,{...op,incluirHistoricas:true}).filas.length,2);
  assert.equal(crearInforme(db,{...op,clienteId:'otro'}).filas.length,0);
 });
+test('ventas informan costo de la mercadería, ganancia y margen por venta y del período',()=>{
+ const op={tipo:'ventas',desde:'2026-10-27',hasta:'2026-10-27'};
+ const i=crearInforme(db,op);
+ assert.deepEqual(i.columnas,['Fecha','Cliente','Pago','Tipo','Total','Costo','Ganancia','Margen %']);
+ assert.deepEqual(i.filas[0].slice(4),[60,24,36,60],'2 jabones a costo 12 sobre una venta de 60');
+ assert.match(i.resumen[1],/Costo de la mercadería: \$24\.00 · Ganancia: \$36\.00 · Margen: 60%/);
+ const hist=crearInforme(db,{...op,incluirHistoricas:true});
+ assert.deepEqual(hist.filas.find(f=>f[3]==='Histórica').slice(5),['','',''],'una compra histórica no tiene costo propio');
+ assert.match(hist.resumen[1],/Ganancia: \$36\.00/,'las históricas no alteran la ganancia');
+});
 test('lista para compartir incluye precio asignado y herencia sin datos privados',()=>{
  const informe=crearInforme(db,{tipo:'precios',clienteId:'c'});
  assert.deepEqual(informe.columnas,['Código','Producto','Presentación','Venta']);
