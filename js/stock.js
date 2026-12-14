@@ -137,7 +137,7 @@ const Stock = (() => {
         $('f-codigo').value=p.codigo||''; $('f-nombre').value=p.nombre; $('f-cat').value=p.categoria||'';
         $('f-pres').value=p.presentacion||'';
         $('f-incluir-envase').checked=p.incluirEnvaseDefecto!==false;
-        adicionalesActuales=(p.adicionales||[]).map(c=>({...c}));renderAdicionales();
+        adicionalesActuales=(p.adicionales||[]).filter(c=>{const db=Store.get(),x=db.productos.find(q=>q.id===c.id);return x&&x.id!==p.id&&!x.envaseId&&!(x.adicionales||[]).length&&!Object.values(db.catalogo?.envases||{}).includes(x.id)&&Number.isInteger(c.cant)&&c.cant>0;}).map(c=>({...c}));renderAdicionales();
         iniciarPrecio(p);
         $('f-stock').value=p.stock;
         $('f-activo').checked = !oculto;
@@ -168,8 +168,7 @@ const Stock = (() => {
   function renderAdicionales(){
     const db=Store.get(),select=$('f-adicional'),box=$('f-adicionales');
     select.innerHTML='<option value="">Elegí un adicional…</option>';
-    const envases=Object.values(db.catalogo?.envases||{});
-    db.productos.filter(p=>p.id!==editId&&p.activo!==false&&(String(p.categoria||'').trim().toLowerCase()==='adicionales'||envases.includes(p.id))&&!p.envaseId&&!(p.adicionales||[]).length&&!adicionalesActuales.some(c=>c.id===p.id)).forEach(p=>{const option=document.createElement('option');option.value=p.id;option.textContent=p.nombre+' · $'+p.precio;select.appendChild(option);});
+    db.productos.filter(p=>p.id!==editId&&p.activo!==false&&String(p.categoria||'').trim().toLowerCase()==='adicionales'&&!p.envaseId&&!(p.adicionales||[]).length&&!adicionalesActuales.some(c=>c.id===p.id)).forEach(p=>{const option=document.createElement('option');option.value=p.id;option.textContent=p.nombre+' · $'+p.precio;select.appendChild(option);});
     box.innerHTML='';adicionalesActuales.forEach((c,i)=>{const p=db.productos.find(x=>x.id===c.id);const row=document.createElement('div'),label=document.createElement('span'),remove=document.createElement('button');label.textContent=(p?.nombre||'Adicional no encontrado')+' · '+c.cant+' unidad(es) · $'+(Number(p?.precio)||0)*c.cant+' ';remove.type='button';remove.textContent='Quitar';remove.onclick=()=>{adicionalesActuales.splice(i,1);renderAdicionales();cambiarEnvase();};row.appendChild(label);row.appendChild(remove);box.appendChild(row);});
   }
   const camposPrecio=['f-costo','f-margen','f-iva','f-financiero','f-precio','f-precio-redondeado'];

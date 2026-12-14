@@ -342,7 +342,8 @@ function crearStore(localStorage, catalogoInput){
   function precioBase(db,p,listaId){const list=listas(db).find(l=>l.id===(listaId||listaDefault));if(!list)throw new Error('Lista de precios no encontrada.');return Number(list.precios?.[p.id]??p.precio);}
   function envase(db,p){if(!p.envaseId)return null;const e=db.productos.find(x=>x.id===p.envaseId);if(!e||e.id===p.id||e.envaseId)throw new Error('Revisá el envase de '+p.nombre);return e;}
   function precioEnvase(db,p,listaId){const e=envase(db,p);return e?precioBase(db,e,listaId):0;}
-  function adicionales(db,p){return (p.adicionales||[]).map(c=>{const producto=db.productos.find(x=>x.id===c.id);if(!producto||producto.id===p.id||producto.envaseId||(producto.adicionales||[]).length||!Number.isInteger(c.cant)||c.cant<=0)throw new Error('Revisá los adicionales de '+p.nombre);return {producto,cant:c.cant};});}
+  const esEnvaseConfigurado=(db,id)=>Object.values(db.catalogo?.envases||{}).includes(id);
+  function adicionales(db,p){return (p.adicionales||[]).filter(c=>{const producto=db.productos.find(x=>x.id===c.id);return producto&&!esEnvaseConfigurado(db,producto.id);}).map(c=>{const producto=db.productos.find(x=>x.id===c.id);if(!producto||producto.id===p.id||producto.envaseId||(producto.adicionales||[]).length||!Number.isInteger(c.cant)||c.cant<=0)throw new Error('Revisá los adicionales de '+p.nombre);return {producto,cant:c.cant};});}
   function precioAdicionales(db,p,listaId){return adicionales(db,p).reduce((total,c)=>total+precioBase(db,c.producto,listaId)*c.cant,0);}
   function precioComplementos(db,p,listaId,incluir){return precioAdicionales(db,p,listaId)+(incluyeEnvase(p,incluir)?precioEnvase(db,p,listaId):0);}
   function incluyeEnvase(p,eleccion){return eleccion===undefined?p.incluirEnvaseDefecto!==false:eleccion!==false;}

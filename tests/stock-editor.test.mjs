@@ -84,6 +84,14 @@ test('agregar un adicional suma su precio y guarda la selección sin cambiar la 
  await f.get('guardar-prod').onclick({preventDefault(){}});assert.equal(f.saved[0].precio,181.5);assert.equal(f.saved[0].adicionales[0].id,'spray');assert.equal(f.saved[0].adicionales[0].cant,1);
 });
 
+test('adicionales: ya no ofrece botellas ni bidones y descarta un envase guardado como adicional',async()=>{
+ const prod={id:'p',nombre:'Lavandina 1 Lts',categoria:'Líquidos 1L',presentacion:'1 Lts',costo:100,precio:150,margen:50,iva:21,stock:3,envaseId:'botella',adicionales:[{id:'botella',cant:1}]};
+ const f=fixture(prod,{productos:[prod,{id:'botella',nombre:'BOTELLA 1 Lt',categoria:'Accesorios',precio:240,stock:5},{id:'bidon',nombre:'BIDON 5 Lts',categoria:'Accesorios',precio:1070,stock:5},{id:'spray',nombre:'Pulverizador',categoria:'Adicionales',precio:100,stock:5}],catalogo:{envases:{botellaId:'botella',bidonId:'bidon'}}});
+ f.created.find(e=>e.textContent==='Editar').onclick();
+ assert.deepEqual(f.get('f-adicional').children.map(o=>o.value),['spray'],'el desplegable sólo lista productos de rubro Adicionales');
+ await f.get('guardar-prod').onclick({preventDefault(){}});
+ assert.deepEqual(f.saved[0].adicionales,[],'una botella o bidón guardado como adicional se descarta al guardar');
+});
 test('el último campo editado dirige el cálculo y el desglose admite una pérdida',async()=>{
  const f=fixture();
  f.get('nuevo').onclick();
