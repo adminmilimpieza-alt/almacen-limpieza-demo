@@ -49,6 +49,18 @@ test('nuevo líquido usa el envase configurado y quitar bidón conserva el preci
  f.get('f-incluir-envase').checked=false;f.get('f-incluir-envase').change();
  await f.get('guardar-prod').onclick({preventDefault(){}});assert.equal(f.saved[0].precio,199.65);assert.equal(f.saved[0].incluirEnvaseDefecto,false);
 });
+test('nuevo líquido de 1 L también permite quitar la botella por defecto',async()=>{
+ const f=fixture(null,{productos:[{id:'botella',nombre:'BOTELLA 1 Lt',categoria:'Accesorios',precio:240,stock:5}],catalogo:{envases:{botellaId:'botella'}}});
+ f.get('nuevo').onclick();f.get('f-nombre').value='Lavandina';f.get('f-cat').value='Líquidos 1L';f.get('f-pres').value='1 L';f.get('f-pres').input();
+ f.get('f-costo').value=100;f.get('f-costo').input();f.get('f-margen').value=50;f.get('f-margen').input();f.get('f-iva').value='21';f.get('f-iva').change();
+ assert.equal(f.get('f-incluir-envase').parentElement.hidden,false,'la opción de envase se muestra también para 1 L');
+ assert.match(f.get('f-incluir-envase-txt').textContent,/botella/);
+ assert.equal(Number(f.get('f-precio').value),439.65,'199,65 del líquido con costo financiero + 240 de la botella');
+ f.get('f-incluir-envase').checked=false;f.get('f-incluir-envase').change();
+ assert.equal(Number(f.get('f-precio').value),199.65,'sin la botella quedan sólo los 199,65');
+ await f.get('guardar-prod').onclick({preventDefault(){}});
+ assert.equal(f.saved[0].precio,199.65);assert.equal(f.saved[0].incluirEnvaseDefecto,false);
+});
 test('cambiar sólo la opción de bidón conserva precio e IVA legado',async()=>{
  const f=fixture({id:'p',nombre:'Líquido',presentacion:'5 L',envaseId:'e',costo:100,precio:185,margen:50,stock:3});
  f.created.find(e=>e.textContent==='Editar').onclick();assert.equal(Number(f.get('f-precio').value),1255);

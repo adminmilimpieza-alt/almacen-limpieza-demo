@@ -64,7 +64,7 @@ const Precios = (() => {
       list.map(p=>{
         const off = p.activo===false;
         const venta=Store.precioEnLista(p.id,listaId);
-        const costoEnvase=p.incluirEnvaseDefecto===false&&/5\s*l/i.test(p.presentacion||p.nombre)?0:Store.precioEnvase(p.id,listaId);
+        const costoEnvase=p.incluirEnvaseDefecto===false?0:Store.precioEnvase(p.id,listaId);
         const margen=Number(p.costo)>0 ? Math.round(((venta-costoEnvase)/(1+Number(p.iva||0)/100)/Number(p.costo)-1)*10000)/100 : '';
         const override=listaId!=='mostrador' && Object.prototype.hasOwnProperty.call(lista?.precios||{},p.id);
         const pend = pendientes.has(p.id);

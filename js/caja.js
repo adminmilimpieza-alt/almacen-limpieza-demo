@@ -8,8 +8,9 @@ const Caja = (() => {
   let ticketBloqueado=false;
   let clienteAnterior='', ultimaVentaCobrada=null;
   let catalogoTipo='productos', movPagina=0;
-  const es5=p=>{if(!['Líquidos 1L','Líquidos 5L','Pileta'].includes(p?.categoria))return false;const text=String(p.presentacion||p.nombre||'').trim();return /(?:^|\s)5\s*(?:l|lt|lts|litro|litros)\b/i.test(text)&&!/(?:^|\s)10\s*(?:l|lt|lts|litro|litros)\b/i.test(text);};
-  const incluir=p=>!es5(p)||p.incluirEnvaseDefecto!==false;
+  const es5=p=>{if(!p?.envaseId||!['Líquidos 1L','Líquidos 5L','Pileta'].includes(p?.categoria))return false;const text=String(p.presentacion||p.nombre||'').trim();return /(?:^|\s)(?:1|5)\s*(?:l|lt|lts|litro|litros)\b/i.test(text)&&!/(?:^|\s)10\s*(?:l|lt|lts|litro|litros)\b/i.test(text);};
+  const incluir=p=>p.incluirEnvaseDefecto!==false;
+  const nombreEnvase=p=>/(?:^|\s)5\s*(?:l|lt|lts|litro|litros)\b/i.test(String(p?.presentacion||p?.nombre||''))?'bidón':'botella';
   const disponible=(p,env=incluir(p))=>Store.disponibilidadVenta(p.id,env);
   const opcionesCobro=()=>({bonificacion:!!$('bonificacion')?.checked && ['efectivo','banco'].includes($('pago').value)});
   function alcanza(items){try{Store.comprobarStockVenta(items);return true;}catch(e){alert(e.message);return false;}}
@@ -87,10 +88,10 @@ const Caja = (() => {
       st.textContent = disp>0 ? 'Stock: '+disp : 'Sin stock';
       body.appendChild(nm); body.appendChild(meta); body.appendChild(st);
       card.appendChild(img); card.appendChild(body);
-      card.onclick = ()=>{let env=incluir(p);if(es5(p)&&env&&disponible(p)<=0){if(!confirm('No hay bidones disponibles. ¿Agregar sólo el líquido, sin bidón?'))return;env=false;}agregar(p,env); flash('Agregado: '+p.nombre+' ('+pres(p)+')'); };
+      card.onclick = ()=>{let env=incluir(p);if(es5(p)&&env&&disponible(p)<=0){if(!confirm('No hay '+nombreEnvase(p)+'s disponibles. ¿Agregar sólo el líquido, sin '+nombreEnvase(p)+'?'))return;env=false;}agregar(p,env); flash('Agregado: '+p.nombre+' ('+pres(p)+')'); };
       if(es5(p)&&p.tipo!=='promo'){
         const offer=document.createElement('div');offer.className='prod-card-option';
-        const sin=document.createElement('button');sin.type='button';sin.className='sin-bidon';sin.textContent='Sin bidón · $'+precio(p,false);sin.disabled=disponible(p,false)<=0;sin.onclick=()=>{agregar(p,false);};offer.appendChild(card);offer.appendChild(sin);box.appendChild(offer);
+        const sin=document.createElement('button');sin.type='button';sin.className='sin-bidon';sin.textContent='Sin '+nombreEnvase(p)+' · $'+precio(p,false);sin.disabled=disponible(p,false)<=0;sin.onclick=()=>{agregar(p,false);};offer.appendChild(card);offer.appendChild(sin);box.appendChild(offer);
       }else box.appendChild(card);
     });
   }
@@ -213,7 +214,7 @@ const Caja = (() => {
       if(it.tipo!=='promo' && es5(prod(it.id))){
         const label=document.createElement('label');label.className='chk';
         const check=document.createElement('input');check.type='checkbox';check.checked=it.incluirEnvase!==false;
-        check.onchange=()=>{if(!cambiarEnvase(it,check.checked))check.checked=!check.checked;};label.append(check,document.createTextNode(' Incluir bidón'));info.appendChild(label);
+        check.onchange=()=>{if(!cambiarEnvase(it,check.checked))check.checked=!check.checked;};label.append(check,document.createTextNode(' Incluir '+nombreEnvase(prod(it.id))));info.appendChild(label);
       }
       const qty = document.createElement('td'); qty.className='c-cant';
       const menos = document.createElement('button'); menos.textContent='−';

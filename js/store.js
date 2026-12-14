@@ -345,7 +345,7 @@ function crearStore(localStorage, catalogoInput){
   function adicionales(db,p){return (p.adicionales||[]).map(c=>{const producto=db.productos.find(x=>x.id===c.id);if(!producto||producto.id===p.id||producto.envaseId||(producto.adicionales||[]).length||!Number.isInteger(c.cant)||c.cant<=0)throw new Error('Revisá los adicionales de '+p.nombre);return {producto,cant:c.cant};});}
   function precioAdicionales(db,p,listaId){return adicionales(db,p).reduce((total,c)=>total+precioBase(db,c.producto,listaId)*c.cant,0);}
   function precioComplementos(db,p,listaId,incluir){return precioAdicionales(db,p,listaId)+(incluyeEnvase(p,incluir)?precioEnvase(db,p,listaId):0);}
-  function incluyeEnvase(p,eleccion){if(eleccion===false&&p.envaseId&&tipoEnvase(p)!=='bidonId')throw new Error('Sólo se puede quitar el envase en productos de 5 L.');return eleccion===undefined?(tipoEnvase(p)==='bidonId'?p.incluirEnvaseDefecto!==false:true):eleccion!==false;}
+  function incluyeEnvase(p,eleccion){return eleccion===undefined?p.incluirEnvaseDefecto!==false:eleccion!==false;}
   function precioLista(db,id,listaId,incluir){const promo=db.promociones?.find(p=>p.id===id);if(promo)return Number(promo.precio);const p=db.productos.find(p=>p.id===id);if(!p)throw new Error('Producto no encontrado.');return redondear2(precioBase(db,p,listaId)+precioComplementos(db,p,listaId,incluir));}
   const factorIVA=p=>1+(Number(p.iva)||0)/100;
   const factorFinanciero=tasa=>1+tasa/100;

@@ -130,7 +130,7 @@ const Stock = (() => {
       if(oculto) tr.classList.add('oculto');
       const local = drift.has(p.id);
       const pendiente = pend.has(p.id);
-      tr.insertAdjacentHTML('beforeend', `<td>${p.codigo||'-'}</td><td>${p.nombre}${pendiente?' <span class="tag info" title="Costo/venta editado en este equipo, todavia no publicado">pendiente</span>':''}</td><td>${p.presentacion||'-'}</td><td>${p.categoria||'-'}</td><td>${prov}</td><td>$${p.costo??p.precio}</td><td>$${Store.precioEnLista(p.id)}${p.envaseId?'<small>'+(/5\s*l/i.test(p.presentacion||p.nombre)&&p.incluirEnvaseDefecto===false?'Sin bidón por defecto':'Envase incluido')+'</small>':''}</td><td>${p.margen==null?'-':mostrado(p.margen)+'%'}</td><td>${p.stock}${local?' <span class="tag info" title="Stock modificado en este equipo, todavia no publicado">local</span>':''}</td><td>${oculto?'<span class="tag warn">oculto</span>':'<span class="tag ok">visible</span>'}</td>`);
+      tr.insertAdjacentHTML('beforeend', `<td>${p.codigo||'-'}</td><td>${p.nombre}${pendiente?' <span class="tag info" title="Costo/venta editado en este equipo, todavia no publicado">pendiente</span>':''}</td><td>${p.presentacion||'-'}</td><td>${p.categoria||'-'}</td><td>${prov}</td><td>$${p.costo??p.precio}</td><td>$${Store.precioEnLista(p.id)}${p.envaseId?'<small>'+(p.incluirEnvaseDefecto===false?'Sin envase por defecto':'Envase incluido')+'</small>':''}</td><td>${p.margen==null?'-':mostrado(p.margen)+'%'}</td><td>${p.stock}${local?' <span class="tag info" title="Stock modificado en este equipo, todavia no publicado">local</span>':''}</td><td>${oculto?'<span class="tag warn">oculto</span>':'<span class="tag ok">visible</span>'}</td>`);
       const td = document.createElement('td'); td.style.whiteSpace='nowrap';
       const bE = document.createElement('button'); bE.textContent='Editar';
       bE.onclick=()=>{ editId=p.id;fotoBase={...p}; $('modal-titulo').textContent='Editar producto';
@@ -160,7 +160,7 @@ const Stock = (() => {
       const tipo=/(?:^|\s)1\s*(?:L|LT|LTS)\b/.test(pres)?'botellaId':/(?:^|\s)5\s*(?:L|LT|LTS)\b/.test(pres)?'bidonId':null;
       id=tipo&&db.catalogo?.envases?.[tipo];
     }
-    if(/(?:^|\s)5\s*(?:L|LT|LTS)\b/.test(pres)&&!$('f-incluir-envase').checked)id=null;
+    if(!$('f-incluir-envase').checked)id=null;
     const envase=db.productos.find(e=>e.id===id);
     const precioEnvase=envase?Number(envase.precio):p?.envaseId===id&&id?Store.precioEnvase(p.id):0;
     return precioEnvase+adicionalesActuales.reduce((sum,c)=>sum+(Number(db.productos.find(x=>x.id===c.id)?.precio)||0)*c.cant,0);
@@ -186,7 +186,8 @@ const Stock = (() => {
     $('f-costo-litro-opcion').hidden=!(litros>0);
     if(!litros)$('f-costo-litro').checked=false;
     const pres=$('f-pres').value||$('f-nombre').value;
-    $('f-incluir-envase').parentElement.hidden=!(['Líquidos 1L','Líquidos 5L','Pileta'].includes($('f-cat').value)&&/5\s*l/i.test(pres));
+    $('f-incluir-envase').parentElement.hidden=!(['Líquidos 1L','Líquidos 5L','Pileta'].includes($('f-cat').value)&&/(?:^|\s)(?:1|5)\s*(?:l|lt|lts)\b/i.test(pres));
+    $('f-incluir-envase-txt').textContent='Incluir '+((/(?:^|\s)5\s*(?:l|lt|lts)\b/i.test(pres))?'bidón':'botella')+' por defecto';
   }
   const ajustes=()=>{try{return Store.ajustes()||{costoFinanciero:10,bonificacion:10,redondeo:0,margen:null};}catch(e){return {costoFinanciero:10,bonificacion:10,redondeo:0,margen:null};}};
   function actualizarAjustes(){
