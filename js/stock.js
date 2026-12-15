@@ -269,6 +269,13 @@ const Stock = (() => {
       }
       renderDesglose(r);
     }catch(error){
+      // Mientras se escribe un precio a mano puede quedar por debajo del envase:
+      // no se borra lo que ya estaba ni se marca como error, sólo se avisa.
+      if(esPrecio(campo)){
+        const detalle=$('f-precio-detalle');detalle.className='hint';
+        detalle.textContent='El precio de venta tiene que cubrir el envase y los adicionales.';
+        return;
+      }
       for(const id of ['f-precio','f-precio-redondeado'])if(id!==campo)$(id).value='';
       renderDesglose(null,error.message);
     }
@@ -366,8 +373,17 @@ const Stock = (() => {
       const cur = editId && db.productos.find(x=>x.id===editId);
       let calculo=null;
       if(precioEditado||!cur){
-        try{calculo=calcularEditor(ultimoCampo);}
+        let campo=ultimoCampo;
+        if(esPrecio(campo)&&!(numero(campo)>0))campo=campo==='f-precio'?'f-precio-redondeado':'f-precio';
+        try{calculo=calcularEditor(campo);}
         catch(error){renderDesglose(null,error.message);alert(error.message);return;}
+        // El precio redondeado (múltiplo elegido en Configuración) es el que se cobra:
+        // si el usuario no lo tocó a mano, se guarda ése y no el calculado sin redondear.
+        const redondeado=numero('f-precio-redondeado');
+        if(ultimoCampo!=='f-precio-redondeado'&&Number.isFinite(redondeado)&&redondeado>0&&Math.abs(redondeado-calculo.precioFinal)>0.005){
+          try{calculo=calcularEditor('f-precio-redondeado',redondeado);}
+          catch(error){renderDesglose(null,error.message);alert(error.message);return;}
+        }
       }
       let p = Object.assign({}, cur||{}, {
         id: editId || crypto.randomUUID(), codigo:$('f-codigo').value.trim(),

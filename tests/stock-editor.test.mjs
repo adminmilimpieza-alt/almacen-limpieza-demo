@@ -9,7 +9,7 @@ function fixture(product,extra={}){
  const get=id=>{if(!nodes.has(id))nodes.set(id,element());return nodes.get(id);};
  const db={productos:product?[product]:[],proveedores:[{id:'pv',nombre:'Proveedor Uno'}],...extra};
  const preview=globalThis.MiLimpiezaStoreFactory({}).previsualizarPrecioProducto;
- const context=vm.createContext({document:{getElementById:get,createElement(){const e=element();created.push(e);return e;}},Store:{get:()=>db,driftStock:()=>[],driftPrecio:()=>[],precioEnLista:id=>{const p=db.productos.find(p=>p.id===id);return Number(p.precio)+(p.envaseId?1070:0);},precioEnvase:()=>product?.envaseId?1070:0,previsualizarPrecioProducto:preview,guardarProductoEdicion:async p=>saved.push(p)},Fotos:{prepararEdicion:async p=>({product:p}),guardar:async p=>p,refresh:async()=>{}},Caja:{refresh(){}},crypto:{randomUUID:()=> 'new'},alert:x=>alerts.push(x)});
+ const context=vm.createContext({document:{getElementById:get,createElement(){const e=element();created.push(e);return e;}},Store:{get:()=>db,driftStock:()=>[],driftPrecio:()=>[],precioEnLista:id=>{const p=db.productos.find(p=>p.id===id);return Number(p.precio)+(p.envaseId?1070:0);},precioEnvase:()=>product?.envaseId?1070:0,previsualizarPrecioProducto:preview,ajustes:()=>extra.ajustes||{costoFinanciero:10,bonificacion:10,redondeo:0,margen:null},guardarProductoEdicion:async p=>saved.push(p)},Fotos:{prepararEdicion:async p=>({product:p}),guardar:async p=>p,refresh:async()=>{}},Caja:{refresh(){}},crypto:{randomUUID:()=> 'new'},alert:x=>alerts.push(x)});
  vm.runInContext(readFileSync(new URL('../js/stock.js',import.meta.url),'utf8')+';globalThis.api=Stock',context);context.api.init();
  return {get,created,saved,alerts};
 }
@@ -60,6 +60,25 @@ test('nuevo líquido de 1 L también permite quitar la botella por defecto',asyn
  assert.equal(Number(f.get('f-precio').value),199.65,'sin la botella quedan sólo los 199,65');
  await f.get('guardar-prod').onclick({preventDefault(){}});
  assert.equal(f.saved[0].precio,199.65);assert.equal(f.saved[0].incluirEnvaseDefecto,false);
+});
+test('con redondeo a $100 se guarda el precio redondeado hacia arriba',async()=>{
+ const f=fixture({id:'p',nombre:'Producto',costo:100,precio:181.5,margen:50,iva:21,costoFinanciero:0,stock:3},{ajustes:{costoFinanciero:10,bonificacion:10,redondeo:100,margen:null}});
+ f.created.find(e=>e.textContent==='Editar').onclick();
+ f.get('f-costo').value='200';f.get('f-costo').input();
+ assert.equal(Number(f.get('f-precio').value),363,'200 x 1,50 x 1,21 (sin costo financiero)');
+ assert.equal(Number(f.get('f-precio-redondeado').value),400,'se redondea hacia arriba al múltiplo de 100');
+ await f.get('guardar-prod').onclick({preventDefault(){}});
+ assert.equal(f.saved[0].precio,400,'se guarda el redondeado y no el calculado');
+ assert.ok(f.saved[0].margen>65.25&&f.saved[0].margen<65.35,'el margen se recalcula con el precio redondeado: 400 / 1,21 sobre 200');
+});
+test('mientras se escribe el precio no salta el error de envase ni se borra el precio calculado',async()=>{
+ const f=fixture({id:'p',nombre:'Líquido',presentacion:'5 L',envaseId:'e',costo:100,precio:181.5,margen:50,iva:21,stock:3});
+ f.created.find(e=>e.textContent==='Editar').onclick();
+ const antes=f.get('f-precio').value;
+ f.get('f-precio-redondeado').value='5';f.get('f-precio-redondeado').input();
+ assert.equal(f.get('f-precio').value,antes,'lo que ya estaba escrito no se borra');
+ assert.doesNotMatch(f.get('f-precio-detalle').textContent,/Ingresá un precio/);
+ assert.match(f.get('f-precio-detalle').textContent,/cubrir el envase/);
 });
 test('cambiar sólo la opción de bidón conserva precio e IVA legado',async()=>{
  const f=fixture({id:'p',nombre:'Líquido',presentacion:'5 L',envaseId:'e',costo:100,precio:185,margen:50,stock:3});
