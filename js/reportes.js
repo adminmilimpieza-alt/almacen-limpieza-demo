@@ -1,7 +1,7 @@
 // Todos los formatos comparten la misma instantánea del informe visible.
 const Reportes = (() => {
   const $=id=>document.getElementById(id);
-  const datos=import('./reportes-datos.mjs?v=6');
+  const datos=import('./reportes-datos.mjs?v=7');
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let actual=null;
   const opts=()=>({tipo:$('rep-tipo')?.value||'ventas',desde:$('rep-desde')?.value||'',hasta:$('rep-hasta')?.value||'',clienteId:$('rep-cli')?.value||'',listaId:$('rep-lista')?.value||'',incluirArchivados:$('rep-archivados')?.checked||false,agrupar:$('rep-agrupar')?.value||'producto'});

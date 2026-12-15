@@ -34,7 +34,7 @@ test('nuevo producto permite IVA cero y aplica costo financiero del 10%',async()
 });
 test('precio final manual separa IVA y envase antes de guardar líquido',async()=>{
  const f=fixture({id:'p',nombre:'Líquido',presentacion:'5 L',envaseId:'e',costo:100,precio:181.5,margen:50,iva:21,stock:3});
- f.created.find(e=>e.textContent==='Editar').onclick();f.get('f-precio').value=1309.58;f.get('f-precio').input();
+ f.created.find(e=>e.textContent==='Editar').onclick();f.get('f-precio').value=1416.58;f.get('f-precio').input();
  assert.ok(Math.abs(Number(f.get('f-margen').value)-80)<0.001);
  await f.get('guardar-prod').onclick({preventDefault(){}});assert.equal(f.saved[0].precio,239.58);assert.equal(f.saved[0].incluirEnvaseDefecto,true);
 });
@@ -43,9 +43,9 @@ test('nuevo líquido usa el envase configurado y quitar bidón conserva el preci
  const f=fixture(null,{productos:[{id:'bidon',nombre:'Bidón',precio:1070}],catalogo:{envases:{bidonId:'bidon'}}});
  f.get('nuevo').onclick();f.get('f-nombre').value='Limpiador';f.get('f-cat').value='Líquidos 5L';f.get('f-pres').value='5 L';f.get('f-pres').input();
  f.get('f-costo').value=100;f.get('f-costo').input();f.get('f-margen').value=50;f.get('f-margen').input();f.get('f-iva').value='21';f.get('f-iva').change();
- assert.equal(Number(f.get('f-precio').value),1269.65);
+ assert.equal(Number(f.get('f-precio').value),1376.65);
  f.get('f-incluir-envase').checked=false;f.get('f-incluir-envase').change();assert.equal(Number(f.get('f-precio').value),199.65);
- f.get('f-incluir-envase').checked=true;f.get('f-incluir-envase').change();assert.equal(Number(f.get('f-precio').value),1269.65);
+ f.get('f-incluir-envase').checked=true;f.get('f-incluir-envase').change();assert.equal(Number(f.get('f-precio').value),1376.65);
  f.get('f-incluir-envase').checked=false;f.get('f-incluir-envase').change();
  await f.get('guardar-prod').onclick({preventDefault(){}});assert.equal(f.saved[0].precio,199.65);assert.equal(f.saved[0].incluirEnvaseDefecto,false);
 });
@@ -55,7 +55,7 @@ test('nuevo líquido de 1 L también permite quitar la botella por defecto',asyn
  f.get('f-costo').value=100;f.get('f-costo').input();f.get('f-margen').value=50;f.get('f-margen').input();f.get('f-iva').value='21';f.get('f-iva').change();
  assert.equal(f.get('f-incluir-envase').parentElement.hidden,false,'la opción de envase se muestra también para 1 L');
  assert.match(f.get('f-incluir-envase-txt').textContent,/botella/);
- assert.equal(Number(f.get('f-precio').value),439.65,'199,65 del líquido con costo financiero + 240 de la botella');
+ assert.equal(Number(f.get('f-precio').value),463.65,'(181,50 + 240) x 1,10: el costo financiero tambien va sobre la botella');
  f.get('f-incluir-envase').checked=false;f.get('f-incluir-envase').change();
  assert.equal(Number(f.get('f-precio').value),199.65,'sin la botella quedan sólo los 199,65');
  await f.get('guardar-prod').onclick({preventDefault(){}});
@@ -82,7 +82,7 @@ test('mientras se escribe el precio no salta el error de envase ni se borra el p
 });
 test('cambiar sólo la opción de bidón conserva precio e IVA legado',async()=>{
  const f=fixture({id:'p',nombre:'Líquido',presentacion:'5 L',envaseId:'e',costo:100,precio:185,margen:50,stock:3});
- f.created.find(e=>e.textContent==='Editar').onclick();assert.equal(Number(f.get('f-precio').value),1255);
+ f.created.find(e=>e.textContent==='Editar').onclick();assert.equal(Number(f.get('f-precio').value),1362);
  f.get('f-incluir-envase').checked=false;f.get('f-incluir-envase').change();assert.equal(Number(f.get('f-precio').value),185);
  await f.get('guardar-prod').onclick({preventDefault(){}});assert.equal(f.saved[0].precio,185);assert.equal(f.saved[0].iva,undefined);assert.equal(f.saved[0].incluirEnvaseDefecto,false);
 });
@@ -99,7 +99,7 @@ test('editar el redondeado actualiza el precio calculado y persiste el importe c
 });
 test('agregar un adicional suma su precio y guarda la selección sin cambiar la base',async()=>{
  const f=fixture({id:'p',nombre:'Producto',costo:100,precio:181.5,margen:50,iva:21,stock:3},{productos:[{id:'p',nombre:'Producto',costo:100,precio:181.5,margen:50,iva:21,stock:3},{id:'spray',nombre:'Pulverizador',categoria:'Adicionales',precio:100,costo:50,stock:10}]});
- f.created.find(e=>e.textContent==='Editar').onclick();f.get('f-adicional').value='spray';f.get('f-adicional-agregar').onclick();assert.equal(Number(f.get('f-precio').value),281.5);
+ f.created.find(e=>e.textContent==='Editar').onclick();f.get('f-adicional').value='spray';f.get('f-adicional-agregar').onclick();assert.equal(Number(f.get('f-precio').value),291.5);
  await f.get('guardar-prod').onclick({preventDefault(){}});assert.equal(f.saved[0].precio,181.5);assert.equal(f.saved[0].adicionales[0].id,'spray');assert.equal(f.saved[0].adicionales[0].cant,1);
 });
 

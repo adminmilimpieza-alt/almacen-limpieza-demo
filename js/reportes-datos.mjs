@@ -19,7 +19,9 @@ export function precioLista(db,p,id='mostrador') {
   const e=productosEnvase(db,p);
   const envaseParticular=e&&(db.listasPrecios||[]).find(l=>l.id===id)?.precios?.[e.id];
   const extras=(p.adicionales||[]).reduce((sum,c)=>{const a=(db.productos||[]).find(x=>x.id===c.id);if(!a)return sum;const particular=(db.listasPrecios||[]).find(l=>l.id===id)?.precios?.[a.id];return sum+numero(id!=='mostrador'&&particular!=null?particular:a.precio)*c.cant;},0);
-  return Math.round((base+extras+(e&&p.incluirEnvaseDefecto!==false?numero(id!=='mostrador'&&envaseParticular!=null?envaseParticular:e.precio):0))*100)/100;
+  const complementos=extras+(e&&p.incluirEnvaseDefecto!==false?numero(id!=='mostrador'&&envaseParticular!=null?envaseParticular:e.precio):0);
+  // El costo financiero es un % sobre el total: tambien alcanza al envase y a los adicionales.
+  return Math.round((base+complementos*(1+(Number(p.costoFinanciero)||0)/100))*100)/100;
 }
 const red = v => Math.round(numero(v)*100)/100;
 // Costo de la mercadería consumida por una venta: usa los consumos reales (incluye

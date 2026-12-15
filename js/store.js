@@ -345,7 +345,9 @@ function crearStore(localStorage, catalogoInput){
   const esEnvaseConfigurado=(db,id)=>Object.values(db.catalogo?.envases||{}).includes(id);
   function adicionales(db,p){return (p.adicionales||[]).filter(c=>{const producto=db.productos.find(x=>x.id===c.id);return producto&&!esEnvaseConfigurado(db,producto.id);}).map(c=>{const producto=db.productos.find(x=>x.id===c.id);if(!producto||producto.id===p.id||producto.envaseId||(producto.adicionales||[]).length||!Number.isInteger(c.cant)||c.cant<=0)throw new Error('Revisá los adicionales de '+p.nombre);return {producto,cant:c.cant};});}
   function precioAdicionales(db,p,listaId){return adicionales(db,p).reduce((total,c)=>total+precioBase(db,c.producto,listaId)*c.cant,0);}
-  function precioComplementos(db,p,listaId,incluir){return precioAdicionales(db,p,listaId)+(incluyeEnvase(p,incluir)?precioEnvase(db,p,listaId):0);}
+  // El costo financiero es un % sobre el total (liquido + envase/adicionales): por eso
+  // tambien se multiplican los complementos por el factor financiero.
+  function precioComplementos(db,p,listaId,incluir){const bruto=precioAdicionales(db,p,listaId)+(incluyeEnvase(p,incluir)?precioEnvase(db,p,listaId):0);return bruto*factorFinanciero(Number(p.costoFinanciero)||0);}
   function incluyeEnvase(p,eleccion){return eleccion===undefined?p.incluirEnvaseDefecto!==false:eleccion!==false;}
   function precioLista(db,id,listaId,incluir){const promo=db.promociones?.find(p=>p.id===id);if(promo)return Number(promo.precio);const p=db.productos.find(p=>p.id===id);if(!p)throw new Error('Producto no encontrado.');return redondear2(precioBase(db,p,listaId)+precioComplementos(db,p,listaId,incluir));}
   const factorIVA=p=>1+(Number(p.iva)||0)/100;
@@ -363,24 +365,27 @@ function crearStore(localStorage, catalogoInput){
     const inverso=modo==='precioFinal';
     let costoConGanancia, precioBase;
     if(inverso){
-      if(!Number.isFinite(precioFinal)||precioFinal<envasePrecio){
+      const minimo=envasePrecio*multiplicadorFinanciero;
+      if(!Number.isFinite(precioFinal)||precioFinal<minimo){
         throw new Error('Ingresá un precio válido que cubra los envases y adicionales.');
       }
-      precioBase=precioFinal-envasePrecio;
-      costoConGanancia=precioBase/multiplicadorFinanciero/(1+tasaIVA);
+      // El costo financiero se aplica sobre el total (liquido + envases): se despeja al reves.
+      const totalSinCF=precioFinal/multiplicadorFinanciero;
+      costoConGanancia=(totalSinCF-envasePrecio)/(1+tasaIVA);
+      precioBase=costoConGanancia*(1+tasaIVA)*multiplicadorFinanciero;
       margen=costo>0?(costoConGanancia-costo)/costo*100:null;
     }else{
       if(!Number.isFinite(margen)||margen< -100)throw new Error('Ingresá una ganancia de al menos -100%.');
       costoConGanancia=costo*(1+margen/100);
       precioBase=costoConGanancia*(1+tasaIVA)*multiplicadorFinanciero;
-      precioFinal=precioBase+envasePrecio;
+      precioFinal=precioBase+envasePrecio*multiplicadorFinanciero;
     }
     if(!Number.isFinite(precioFinal)||(margen!==null&&!Number.isFinite(margen)))throw new Error('El resultado excede el rango de cálculo.');
     const ivaImporte=costoConGanancia*tasaIVA;
     const subtotalIVA=costoConGanancia+ivaImporte;
     return {costo,iva,margen,costoFinanciero,envasePrecio,precioBase,precioFinal,
       gananciaImporte:costoConGanancia-costo,costoConGanancia,ivaImporte,subtotalIVA,
-      financieroImporte:precioBase-subtotalIVA};
+      financieroImporte:precioFinal-subtotalIVA-envasePrecio};
   }
   function calcularPrecio(input){const costo=Number(input.costo),iva=Number(input.iva||0),envasePrecio=Number(input.envasePrecio||0);if(!Number.isFinite(costo)||costo<0||![0,10.5,21].includes(iva)||!Number.isFinite(envasePrecio)||envasePrecio<0)throw new Error('Costo, IVA o envase inválidos.');let neto;if(input.modo==='precioFinal'){const final=Number(input.precioFinal);if(!Number.isFinite(final)||final<envasePrecio)throw new Error('El precio final no puede ser menor al envase.');neto=(final-envasePrecio)/(1+iva/100);}else if(input.modo==='margenVenta'){const m=Number(input.margenVenta);if(!Number.isFinite(m)||m>=100)throw new Error('El margen sobre venta debe ser menor al 100%.');neto=costo/(1-m/100);}else{const m=Number(input.margen||0);if(!Number.isFinite(m)||m< -100)throw new Error('Ganancia inválida.');neto=costo*(1+m/100);}const precioBase=redondear2(neto*(1+iva/100)),precioFinal=redondear2(precioBase+envasePrecio);return {costo,iva,margen:costo>0?redondear2((neto/costo-1)*100):null,margenVenta:neto>0?redondear2((neto-costo)/neto*100):null,precioBase,precioFinal};}
   function tipoEnvase(p){if(!['Líquidos 1L','Líquidos 5L','Pileta'].includes(p.categoria))return null;const pres=String(p.presentacion||p.nombre).toUpperCase();if(/(?:^|\s)1\s*(?:L|LT|LTS)\b/.test(pres))return 'botellaId';if(/(?:^|\s)5\s*(?:L|LT|LTS)\b/.test(pres))return 'bidonId';return null;}

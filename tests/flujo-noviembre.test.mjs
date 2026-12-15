@@ -25,9 +25,12 @@ test('la calculadora suma el costo financiero como recargo sobre el subtotal con
   assert.equal(calculado.precioFinal.toFixed(2),'1996.50');
   assert.equal(calculado.ivaImporte,315);
   assert.equal(calculado.financieroImporte.toFixed(2),'181.50');
-  const manual=s.previsualizarPrecioProducto({...input,modo:'precioFinal',precioFinal:2240,envasePrecio:240});
-  assert.equal(manual.precioBase,2000);
-  assert.equal(manual.margen.toFixed(2),'50.26');
+  const manual=s.previsualizarPrecioProducto({...input,modo:'precioFinal',precioFinal:2260.5,envasePrecio:240});
+  assert.equal(manual.precioBase.toFixed(2),'1996.50','(1815 + 240) x 1,10 = 2260,50: el CF tambien alcanza al envase');
+  assert.equal(manual.margen.toFixed(2),'50.00');
+  const dobleCF=s.previsualizarPrecioProducto({costo:1000,iva:21,margen:50,costoFinanciero:10,envasePrecio:240});
+  assert.equal(dobleCF.precioFinal.toFixed(2),'2260.50');
+  assert.equal(dobleCF.financieroImporte.toFixed(2),'205.50','10% de (1815 + 240)');
   const perdida=s.previsualizarPrecioProducto({...input,iva:0,modo:'precioFinal',precioFinal:500});
   assert.equal(perdida.margen.toFixed(2),'-54.55');
   assert.throws(()=>s.previsualizarPrecioProducto({...input,costoFinanciero:100}),/financiero/i);
@@ -38,9 +41,9 @@ test('guardar la calculadora conserva el financiero y el precio comercial sin co
   const base=s.get().productos[0];
   s.guardarProductoEdicion({...base,costo:1000,precio:2000,iva:21,margen:48.7603305785,costoFinanciero:10},base);
   assert.equal(s.get().productos[0].costoFinanciero,10);
-  assert.equal(s.precioParaCliente('l'),2100);
+  assert.equal(s.precioParaCliente('l'),2110,'2000 del liquido + 100 de bidon con 10% de costo financiero');
   s.editarPrecio('l','margen',50);
-  assert.equal(s.precioParaCliente('l'),2096.5);
+  assert.equal(s.precioParaCliente('l'),2106.5);
   const sinCosto=s.previsualizarPrecioProducto({costo:0,iva:0,costoFinanciero:10,modo:'precioFinal',precioFinal:200});
   assert.equal(sinCosto.margen,null);
   assert.equal(sinCosto.precioFinal,200);

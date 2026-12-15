@@ -189,6 +189,7 @@ const Stock = (() => {
     $('f-incluir-envase-txt').textContent='Incluir '+((/(?:^|\s)5\s*(?:l|lt|lts)\b/i.test(pres))?'bidón':'botella')+' por defecto';
   }
   const ajustes=()=>{try{return Store.ajustes()||{costoFinanciero:10,bonificacion:10,redondeo:0,margen:null};}catch(e){return {costoFinanciero:10,bonificacion:10,redondeo:0,margen:null};}};
+  const factorCF=()=>1+($('f-financiero').checked?(Number(ajustes().costoFinanciero)||0):0)/100;
   function actualizarAjustes(){
     const pct=$('f-financiero-pct');
     if(pct)pct.textContent=String(ajustes().costoFinanciero).replace('.',',')+'%';
@@ -218,8 +219,9 @@ const Stock = (() => {
     const lineas=[
       ['Costo de compra',r.costo],['Importe de ganancia',r.gananciaImporte],
       ['Costo más ganancia',r.costoConGanancia],['IVA aplicado',r.ivaImporte],
-      ['Subtotal con IVA',r.subtotalIVA],['Costo financiero aplicado',r.financieroImporte],
+      ['Subtotal con IVA',r.subtotalIVA],
       ...(r.envasePrecio?[['Envases y adicionales',r.envasePrecio]]:[]),
+      ['Costo financiero aplicado',r.financieroImporte],
       ['Precio calculado',r.precioFinal],['Precio redondeado',numero('f-precio-redondeado')]
     ];
     for(const [nombre,valor] of lineas){
@@ -243,7 +245,7 @@ const Stock = (() => {
     actualizarOpcionesPrecio();
     litrosPrevios=litrosPresentacion();
     envaseMostrado=envaseEditor();
-    const precio=p?mostrado(Number(p.precio)+envaseMostrado):'';
+    const precio=p?mostrado(Number(p.precio)+envaseMostrado*factorCF()):'';
     $('f-precio').value=precio;
     $('f-precio-redondeado').value=precio;
     if(!p){renderDesglose();return;}
@@ -283,7 +285,7 @@ const Stock = (() => {
   function cambiarEnvase(){
     actualizarOpcionesPrecio();
     const nuevoEnvase=envaseEditor();
-    const cambio=nuevoEnvase-envaseMostrado;
+    const cambio=(nuevoEnvase-envaseMostrado)*factorCF();
     envaseMostrado=nuevoEnvase;
     if(precioEditado&&!esPrecio(ultimoCampo)){recalcularPrecio(ultimoCampo);return;}
     for(const id of ['f-precio','f-precio-redondeado']){
